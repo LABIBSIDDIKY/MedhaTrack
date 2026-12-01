@@ -34,10 +34,22 @@ export interface PrototypeStoreContextValue {
   adminEnrollStudentInCourse: (studentId: string, courseId: string) => void;
   updateInstitutionSettings: (updates: Partial<InstitutionSettings>) => void;
   toggleLectureCompletion: (lectureId: string, teacherId: string) => void;
+  toggleLectureCompleted: (lectureId: string, teacherId: string) => void;
   addLecture: (lecture: Omit<Lecture, 'id'>) => void;
   addLectureNote: (note: Omit<LectureNote, 'id'>) => void;
+  replaceLectureNote: (
+    noteId: string,
+    updates: Partial<Omit<LectureNote, 'id'>>
+  ) => void;
   deleteLectureNote: (noteId: string) => void;
   setAttendanceStatus: (
+    lectureId: string,
+    courseId: string,
+    studentId: string,
+    status: AttendanceStatus,
+    teacherId: string
+  ) => void;
+  setSingleAttendance: (
     lectureId: string,
     courseId: string,
     studentId: string,
@@ -51,11 +63,19 @@ export interface PrototypeStoreContextValue {
     status: AttendanceStatus,
     teacherId: string
   ) => void;
+  markBulkAttendance: (
+    lectureId: string,
+    courseId: string,
+    studentIds: string[],
+    status: AttendanceStatus,
+    teacherId: string
+  ) => void;
   createExamWithQuestions: (
-    exam: Omit<Exam, 'id'>,
+    exam: Omit<Exam, 'id'> & { id?: string },
     questions: Omit<Question, 'id' | 'examId'>[]
   ) => void;
   recordExamAttempt: (attempt: ExamAttempt) => void;
+  submitExamAttempt: (attempt: ExamAttempt) => void;
   gradeLongAnswer: (
     attemptId: string,
     questionId: string,
@@ -204,6 +224,20 @@ export const PrototypeStoreProvider: React.FC<{ children: React.ReactNode }> = (
     }));
   };
 
+  const replaceLectureNote = (
+    noteId: string,
+    updates: Partial<Omit<LectureNote, 'id'>>
+  ) => {
+    setDb((prev) => ({
+      ...prev,
+      lectureNotes: prev.lectureNotes.map((n) =>
+        n.id === noteId
+          ? { ...n, ...updates, uploadedAt: new Date().toISOString() }
+          : n
+      ),
+    }));
+  };
+
   const deleteLectureNote = (noteId: string) => {
     setDb((prev) => ({
       ...prev,
@@ -291,10 +325,10 @@ export const PrototypeStoreProvider: React.FC<{ children: React.ReactNode }> = (
   };
 
   const createExamWithQuestions = (
-    exam: Omit<Exam, 'id'>,
+    exam: Omit<Exam, 'id'> & { id?: string },
     questions: Omit<Question, 'id' | 'examId'>[]
   ) => {
-    const examId = `ex-${Date.now()}`;
+    const examId = exam.id ?? `ex-${Date.now()}`;
     const newQuestions: Question[] = questions.map((q, index) => ({
       ...q,
       id: `q-${examId}-${index + 1}`,
@@ -399,13 +433,18 @@ export const PrototypeStoreProvider: React.FC<{ children: React.ReactNode }> = (
         adminEnrollStudentInCourse,
         updateInstitutionSettings,
         toggleLectureCompletion,
+        toggleLectureCompleted: toggleLectureCompletion,
         addLecture,
         addLectureNote,
+        replaceLectureNote,
         deleteLectureNote,
         setAttendanceStatus,
+        setSingleAttendance: setAttendanceStatus,
         bulkSetAttendance,
+        markBulkAttendance: bulkSetAttendance,
         createExamWithQuestions,
         recordExamAttempt,
+        submitExamAttempt: recordExamAttempt,
         gradeLongAnswer,
         addPreviousQuestion,
         deletePreviousQuestion,
@@ -416,6 +455,8 @@ export const PrototypeStoreProvider: React.FC<{ children: React.ReactNode }> = (
     </PrototypeStoreContext.Provider>
   );
 };
+
+export const PrototypeProvider = PrototypeStoreProvider;
 
 export const usePrototypeStore = (): PrototypeStoreContextValue => {
   const ctx = useContext(PrototypeStoreContext);
