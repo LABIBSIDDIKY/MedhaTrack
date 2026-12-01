@@ -50,11 +50,11 @@ export interface PrototypeStoreContextValue {
     teacherId: string
   ) => void;
   setSingleAttendance: (
-    lectureId: string,
     courseId: string,
+    lectureId: string,
     studentId: string,
-    status: AttendanceStatus,
-    teacherId: string
+    teacherId: string,
+    status: AttendanceStatus
   ) => void;
   bulkSetAttendance: (
     lectureId: string,
@@ -64,11 +64,10 @@ export interface PrototypeStoreContextValue {
     teacherId: string
   ) => void;
   markBulkAttendance: (
-    lectureId: string,
     courseId: string,
-    studentIds: string[],
-    status: AttendanceStatus,
-    teacherId: string
+    lectureId: string,
+    teacherId: string,
+    status: AttendanceStatus
   ) => void;
   createExamWithQuestions: (
     exam: Omit<Exam, 'id'> & { id?: string },
@@ -324,6 +323,18 @@ export const PrototypeStoreProvider: React.FC<{ children: React.ReactNode }> = (
     });
   };
 
+  const markBulkAttendance = (
+    courseId: string,
+    lectureId: string,
+    teacherId: string,
+    status: AttendanceStatus
+  ) => {
+    const enrolledStudentIds = db.studentCourses
+      .filter((sc) => sc.courseId === courseId)
+      .map((sc) => sc.studentId);
+    bulkSetAttendance(lectureId, courseId, enrolledStudentIds, status, teacherId);
+  };
+
   const createExamWithQuestions = (
     exam: Omit<Exam, 'id'> & { id?: string },
     questions: Omit<Question, 'id' | 'examId'>[]
@@ -439,9 +450,15 @@ export const PrototypeStoreProvider: React.FC<{ children: React.ReactNode }> = (
         replaceLectureNote,
         deleteLectureNote,
         setAttendanceStatus,
-        setSingleAttendance: setAttendanceStatus,
+        setSingleAttendance: (
+          courseId,
+          lectureId,
+          studentId,
+          teacherId,
+          status
+        ) => setAttendanceStatus(lectureId, courseId, studentId, status, teacherId),
         bulkSetAttendance,
-        markBulkAttendance: bulkSetAttendance,
+        markBulkAttendance,
         createExamWithQuestions,
         recordExamAttempt,
         submitExamAttempt: recordExamAttempt,
