@@ -1,0 +1,71 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: 255 255 255;       /* Pure Minimalist White #FFFFFF */
+  --bg-surface: 255 255 255;      /* Frosted White Glass Base */
+  --bg-elevated: 248 250 252;     /* Crisp Slate-50 Tint */
+  --border-subtle: 226 232 240;   /* Soft Glass Hairline #E2E8F0 */
+  --text-primary: 15 23 42;       /* Deep Slate Ink #0F172A */
+  --text-secondary: 71 85 105;    /* Muted Slate #475569 */
+  --shadow-card: 0 12px 32px -12px rgba(15, 23, 42, 0.07), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+}
+
+.dark {
+  --bg-canvas: 9 15 30;           /* Deep Navy #090F1E */
+  --bg-surface: 17 26 46;         /* Dark Slate Glass */
+  --bg-elevated: 23 35 61;        /* Elevated Navy */
+  --border-subtle: 35 50 82;      /* #233252 */
+  --text-primary: 248 250 252;    /* #F8FAFC */
+  --text-secondary: 148 163 184;  /* #94A3B8 */
+  --shadow-card: 0 12px 32px -12px rgba(2, 6, 23, 0.72);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-canvas text-ink antialiased;
+    background-image:
+      radial-gradient(circle at 10% 6%, rgba(59, 130, 246, 0.065), transparent 34%),
+      radial-gradient(circle at 90% 10%, rgba(16, 185, 129, 0.055), transparent 32%),
+      radial-gradient(circle at 80% 88%, rgba(139, 92, 246, 0.055), transparent 36%);
+    background-attachment: fixed;
+  }
+
+  .dark body {
+    background-image:
+      radial-gradient(circle at 14% 10%, rgba(59, 130, 246, 0.14), transparent 38%),
+      radial-gradient(circle at 86% 85%, rgba(16, 185, 129, 0.1), transparent 40%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+.glass-panel {
+  @apply bg-white/75 dark:bg-surface/80 backdrop-blur-xl border border-white/95 dark:border-borderSubtle rounded-2xl shadow-card;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+    0 12px 32px -12px rgba(15, 23, 42, 0.07),
+    0 0 0 1px rgba(226, 232, 240, 0.85);
+}
+
+.dark .glass-panel {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
+    0 12px 32px -12px rgba(2, 6, 23, 0.72);
+}
+
+.fluid-interactive {
+  transition-property: transform, opacity, background-color, border-color, color;
+  transition-duration: 175ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateZ(0);
+}
