@@ -12,14 +12,34 @@ import {
   ShieldCheck,
   User,
 } from 'lucide-react';
+import { usePrototypeStore } from '../../context/PrototypeStore';
 import { ThemeToggle } from '../../components/common/ThemeToggle';
 import { PlaceholderNoticeBanner } from '../../components/common/MetricPrimitives';
 import { classifyPublicUserId } from '../../utils/idCodes';
 import { validatePasswordPolicy } from '../../utils/metrics';
 import { MOTION_TRANSITIONS } from '../../utils/motion';
 
+const TIER_DEMOS = [
+  {
+    tier: 'School Demo',
+    student: { label: 'Student (Rafiul)', id: '2025101100001' },
+    teacher: { label: 'Teacher (Rezaul)', id: '1010001' },
+  },
+  {
+    tier: 'College Demo',
+    student: { label: 'Student (Ayesha)', id: '2025201120001' },
+    teacher: { label: 'Teacher (Nasrin)', id: '2010001' },
+  },
+  {
+    tier: 'University Demo',
+    student: { label: 'Student (Reehan)', id: '2024321130069' },
+    teacher: { label: 'Teacher (Shah Naohaj)', id: '3210420' },
+  },
+];
+
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
+  const { loginByInstitutionalId } = usePrototypeStore();
 
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
@@ -44,6 +64,8 @@ export const LoginPage: React.FC = () => {
       );
       return;
     }
+
+    loginByInstitutionalId(userId);
 
     if (parsed.role === 'student') {
       navigate('/student/dashboard');
@@ -113,7 +135,7 @@ export const LoginPage: React.FC = () => {
                 inputMode="numeric"
                 value={userId}
                 onChange={(e) => setUserId(e.target.value)}
-                placeholder="e.g., 2024321130001 or 3210001"
+                placeholder="e.g., 2024321130069 or 3210420"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-elevated border border-borderSubtle font-mono text-sm text-ink placeholder:font-sans placeholder:text-muted focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 fluid-interactive"
               />
               {idCheck && (
@@ -193,25 +215,38 @@ export const LoginPage: React.FC = () => {
               <span>Sign In</span>
             </button>
 
-            <div className="pt-3 border-t border-borderSubtle space-y-2">
+            {/* 3-Tier Demo Auto-Fill (School, College, University) */}
+            <div className="pt-3 border-t border-borderSubtle space-y-2.5">
               <p className="text-[11px] font-medium text-muted text-center">
-                Round 1 Demo Auto-Fill (Roles are admin-assigned in production)
+                Quick Demo Auto-Fill (Password: MedhaTrack2026)
               </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => fillDemoUser('2024321130001')}
-                  className="px-3 py-2 rounded-xl bg-elevated hover:bg-borderSubtle/60 border border-borderSubtle text-xs font-semibold text-ink fluid-interactive"
-                >
-                  Demo Student (13-Digit)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fillDemoUser('3210001')}
-                  className="px-3 py-2 rounded-xl bg-elevated hover:bg-borderSubtle/60 border border-borderSubtle text-xs font-semibold text-ink fluid-interactive"
-                >
-                  Demo Teacher (7-Digit)
-                </button>
+              <div className="space-y-2">
+                {TIER_DEMOS.map((group) => (
+                  <div
+                    key={group.tier}
+                    className="rounded-xl bg-elevated/60 border border-borderSubtle p-2 space-y-1.5"
+                  >
+                    <p className="text-[11px] font-bold text-muted px-1">
+                      {group.tier}
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => fillDemoUser(group.student.id)}
+                        className="px-2.5 py-1.5 rounded-lg bg-surface hover:bg-borderSubtle/60 border border-borderSubtle text-xs font-semibold text-ink fluid-interactive"
+                      >
+                        {group.student.label}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => fillDemoUser(group.teacher.id)}
+                        className="px-2.5 py-1.5 rounded-lg bg-surface hover:bg-borderSubtle/60 border border-borderSubtle text-xs font-semibold text-ink fluid-interactive"
+                      >
+                        {group.teacher.label}
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           </form>

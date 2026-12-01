@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useState } from 'react';
-import { DEMO_ACTIVE_IDS, INITIAL_MOCK_DB } from '../data/mockDatabase';
 import {
   AttendanceStatus,
   EditableProfileFields,
@@ -14,96 +13,180 @@ import {
   Question,
   UserRole,
 } from '../types/medhatrack';
-import { resolveEnrollmentType } from '../utils/grouping';
+import { DEMO_ACTIVE_IDS, INITIAL_MOCK_DB } from '../data/mockDatabase';
 
-interface PrototypeStoreValue {
+function cloneInitialDb(): MockDatabase {
+  return JSON.parse(JSON.stringify(INITIAL_MOCK_DB)) as MockDatabase;
+}
+
+export interface PrototypeStoreContextValue {
   db: MockDatabase;
   activeStudentId: string;
   activeTeacherId: string;
   activeAdminId: string;
+  setActiveStudentId: (id: string) => void;
+  setActiveTeacherId: (id: string) => void;
+  setActiveAdminId: (id: string) => void;
+  loginByInstitutionalId: (institutionalId: string) => void;
   updateOwnProfileInfo: (profileId: string, updates: EditableProfileFields) => void;
-  toggleLectureCompleted: (lectureId: string, teacherId: string) => void;
+  adminUpdateUserRole: (profileId: string, role: UserRole) => void;
+  adminRegisterProfile: (profile: Omit<Profile, 'id'>) => void;
+  adminEnrollStudentInCourse: (studentId: string, courseId: string) => void;
+  updateInstitutionSettings: (updates: Partial<InstitutionSettings>) => void;
+  toggleLectureCompletion: (lectureId: string, teacherId: string) => void;
   addLecture: (lecture: Omit<Lecture, 'id'>) => void;
   addLectureNote: (note: Omit<LectureNote, 'id'>) => void;
-  replaceLectureNote: (noteId: string, updated: Partial<LectureNote>) => void;
   deleteLectureNote: (noteId: string) => void;
-  markBulkAttendance: (
-    courseId: string,
+  setAttendanceStatus: (
     lectureId: string,
-    teacherId: string,
-    status: AttendanceStatus
-  ) => void;
-  setSingleAttendance: (
     courseId: string,
-    lectureId: string,
     studentId: string,
-    teacherId: string,
-    status: AttendanceStatus
+    status: AttendanceStatus,
+    teacherId: string
   ) => void;
-  createExamWithQuestions: (exam: Exam, questions: Question[]) => void;
-  submitExamAttempt: (attempt: ExamAttempt) => void;
+  bulkSetAttendance: (
+    lectureId: string,
+    courseId: string,
+    studentIds: string[],
+    status: AttendanceStatus,
+    teacherId: string
+  ) => void;
+  createExamWithQuestions: (
+    exam: Omit<Exam, 'id'>,
+    questions: Omit<Question, 'id' | 'examId'>[]
+  ) => void;
+  recordExamAttempt: (attempt: ExamAttempt) => void;
   gradeLongAnswer: (
     attemptId: string,
     questionId: string,
     awardedMarks: number,
-    feedback: string
+    teacherFeedback?: string
   ) => void;
   addPreviousQuestion: (paper: Omit<PreviousQuestionPaper, 'id'>) => void;
   deletePreviousQuestion: (paperId: string) => void;
-  adminUpdateUserRole: (profileId: string, role: UserRole) => void;
-  adminRegisterProfile: (profile: Omit<Profile, 'id'>) => void;
-  adminEnrollStudentInCourse: (studentId: string, courseId: string) => void;
-  updateInstitutionSettings: (patch: Partial<InstitutionSettings>) => void;
   resetPrototypeData: () => void;
 }
 
-const PrototypeContext = createContext<PrototypeStoreValue | null>(null);
+const PrototypeStoreContext = createContext<PrototypeStoreContextValue | undefined>(
+  undefined
+);
 
-export const PrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
+export const PrototypeStoreProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const [db, setDb] = useState<MockDatabase>(INITIAL_MOCK_DB);
+  const [db, setDb] = useState<MockDatabase>(() => cloneInitialDb());
+  const [activeStudentId, setActiveStudentId] = useState<string>(
+    DEMO_ACTIVE_IDS.studentId
+  );
+  const [activeTeacherId, setActiveTeacherId] = useState<string>(
+    DEMO_ACTIVE_IDS.teacherId
+  );
+  const [activeAdminId, setActiveAdminId] = useState<string>(
+    DEMO_ACTIVE_IDS.adminId
+  );
 
-  /** Strictly locks fullName, institutionalId, and role while allowing contact/bio/avatar updates */
+  const loginByInstitutionalId = (institutionalId: string) => {
+    const cleaned = institutionalId.trim();
+    const matched = db.profiles.find((p) => p.institutionalId === cleaned);
+    if (!matched) return;
+
+    if (matched.role === 'student') {
+      setActiveStudentId(matched.id);
+    } else if (matched.role === 'teacher') {
+      setActiveTeacherId(matched.id);
+    } else if (matched.role === 'admin') {
+      setActiveAdminId(matched.id);
+    }
+  };
+
   const updateOwnProfileInfo = (
     profileId: string,
     updates: EditableProfileFields
   ) => {
-    const safeUpdates: EditableProfileFields = {};
-    if ('email' in updates && updates.email !== undefined) safeUpdates.email = updates.email;
-    if ('phone' in updates) safeUpdates.phone = updates.phone;
-    if ('bio' in updates) safeUpdates.bio = updates.bio;
-    if ('location' in updates) safeUpdates.location = updates.location;
-    if ('officeOrStudyNote' in updates) {
-      safeUpdates.officeOrStudyNote = updates.officeOrStudyNote;
-    }
-    if ('avatarUrl' in updates) safeUpdates.avatarUrl = updates.avatarUrl;
-
     setDb((prev) => ({
       ...prev,
       profiles: prev.profiles.map((p) =>
-        p.id === profileId ? { ...p, ...safeUpdates } : p
+        p.id === profileId ? { ...p, ...updates } : p
       ),
     }));
   };
 
-  const toggleLectureCompleted = (lectureId: string, teacherId: string) => {
+  const adminUpdateUserRole = (profileId: string, role: UserRole) => {
     setDb((prev) => ({
       ...prev,
-      lectures: prev.lectures.map((lec) =>
-        lec.id === lectureId
-          ? {
-              ...lec,
-              isCompletedByTeacher: !lec.isCompletedByTeacher,
-              completedAt: !lec.isCompletedByTeacher
-                ? new Date().toISOString()
-                : undefined,
-              completedByTeacherId: !lec.isCompletedByTeacher
-                ? teacherId
-                : undefined,
-            }
-          : lec
+      profiles: prev.profiles.map((p) =>
+        p.id === profileId ? { ...p, role } : p
       ),
+    }));
+  };
+
+  const adminRegisterProfile = (profile: Omit<Profile, 'id'>) => {
+    const prefix =
+      profile.role === 'student'
+        ? 'stu'
+        : profile.role === 'teacher'
+        ? 'tch'
+        : 'adm';
+    const id = `${prefix}-${Date.now()}`;
+    setDb((prev) => ({
+      ...prev,
+      profiles: [...prev.profiles, { ...profile, id }],
+    }));
+  };
+
+  const adminEnrollStudentInCourse = (studentId: string, courseId: string) => {
+    setDb((prev) => {
+      const exists = prev.studentCourses.some(
+        (sc) => sc.studentId === studentId && sc.courseId === courseId
+      );
+      if (exists) return prev;
+
+      const student = prev.profiles.find((p) => p.id === studentId);
+      const course = prev.courses.find((c) => c.id === courseId);
+      const isRegular =
+        student?.academicYear === course?.catalogYear &&
+        student?.academicSemester === course?.catalogSemester;
+
+      return {
+        ...prev,
+        studentCourses: [
+          ...prev.studentCourses,
+          {
+            id: `sc-${Date.now()}`,
+            studentId,
+            courseId,
+            enrolledAt: new Date().toISOString(),
+            enrolledTerm: course?.offeringTerm ?? 'Fall 2026',
+            enrollmentType: isRegular ? 'regular' : 'cross_cohort',
+          },
+        ],
+      };
+    });
+  };
+
+  const updateInstitutionSettings = (updates: Partial<InstitutionSettings>) => {
+    setDb((prev) => ({
+      ...prev,
+      institutionSettings: {
+        ...prev.institutionSettings,
+        ...updates,
+      },
+    }));
+  };
+
+  const toggleLectureCompletion = (lectureId: string, teacherId: string) => {
+    setDb((prev) => ({
+      ...prev,
+      lectures: prev.lectures.map((lec) => {
+        if (lec.id !== lectureId) return lec;
+        const nextCompleted = !lec.isCompletedByTeacher;
+        return {
+          ...lec,
+          isCompletedByTeacher: nextCompleted,
+          completedAt: nextCompleted ? new Date().toISOString() : undefined,
+          completedByTeacherId: nextCompleted ? teacherId : undefined,
+        };
+      }),
     }));
   };
 
@@ -121,15 +204,6 @@ export const PrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     }));
   };
 
-  const replaceLectureNote = (noteId: string, updated: Partial<LectureNote>) => {
-    setDb((prev) => ({
-      ...prev,
-      lectureNotes: prev.lectureNotes.map((n) =>
-        n.id === noteId ? { ...n, ...updated, uploadedAt: new Date().toISOString() } : n
-      ),
-    }));
-  };
-
   const deleteLectureNote = (noteId: string) => {
     setDb((prev) => ({
       ...prev,
@@ -137,63 +211,38 @@ export const PrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     }));
   };
 
-  const markBulkAttendance = (
-    courseId: string,
+  const setAttendanceStatus = (
     lectureId: string,
-    teacherId: string,
-    status: AttendanceStatus
-  ) => {
-    setDb((prev) => {
-      const enrolled = prev.studentCourses
-        .filter((sc) => sc.courseId === courseId)
-        .map((sc) => sc.studentId);
-      const now = new Date().toISOString();
-      const remaining = prev.attendance.filter(
-        (a) => !(a.courseId === courseId && a.lectureId === lectureId)
-      );
-      const next = enrolled.map((studentId) => ({
-        id: `att-${lectureId}-${studentId}`,
-        courseId,
-        lectureId,
-        studentId,
-        status,
-        markedByTeacherId: teacherId,
-        markedAt: now,
-      }));
-      return { ...prev, attendance: [...remaining, ...next] };
-    });
-  };
-
-  const setSingleAttendance = (
     courseId: string,
-    lectureId: string,
     studentId: string,
-    teacherId: string,
-    status: AttendanceStatus
+    status: AttendanceStatus,
+    teacherId: string
   ) => {
     setDb((prev) => {
-      const now = new Date().toISOString();
-      const exists = prev.attendance.some(
+      const existingIndex = prev.attendance.findIndex(
         (a) => a.lectureId === lectureId && a.studentId === studentId
       );
-      if (exists) {
-        return {
-          ...prev,
-          attendance: prev.attendance.map((a) =>
-            a.lectureId === lectureId && a.studentId === studentId
-              ? { ...a, status, markedByTeacherId: teacherId, markedAt: now }
-              : a
-          ),
+      const now = new Date().toISOString();
+
+      if (existingIndex >= 0) {
+        const updated = [...prev.attendance];
+        updated[existingIndex] = {
+          ...updated[existingIndex],
+          status,
+          markedByTeacherId: teacherId,
+          markedAt: now,
         };
+        return { ...prev, attendance: updated };
       }
+
       return {
         ...prev,
         attendance: [
           ...prev.attendance,
           {
-            id: `att-${lectureId}-${studentId}`,
-            courseId,
+            id: `att-${Date.now()}-${studentId}`,
             lectureId,
+            courseId,
             studentId,
             status,
             markedByTeacherId: teacherId,
@@ -204,15 +253,62 @@ export const PrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     });
   };
 
-  const createExamWithQuestions = (exam: Exam, questions: Question[]) => {
+  const bulkSetAttendance = (
+    lectureId: string,
+    courseId: string,
+    studentIds: string[],
+    status: AttendanceStatus,
+    teacherId: string
+  ) => {
+    const now = new Date().toISOString();
+    setDb((prev) => {
+      const updated = [...prev.attendance];
+      for (const studentId of studentIds) {
+        const idx = updated.findIndex(
+          (a) => a.lectureId === lectureId && a.studentId === studentId
+        );
+        if (idx >= 0) {
+          updated[idx] = {
+            ...updated[idx],
+            status,
+            markedByTeacherId: teacherId,
+            markedAt: now,
+          };
+        } else {
+          updated.push({
+            id: `att-${Date.now()}-${studentId}`,
+            lectureId,
+            courseId,
+            studentId,
+            status,
+            markedByTeacherId: teacherId,
+            markedAt: now,
+          });
+        }
+      }
+      return { ...prev, attendance: updated };
+    });
+  };
+
+  const createExamWithQuestions = (
+    exam: Omit<Exam, 'id'>,
+    questions: Omit<Question, 'id' | 'examId'>[]
+  ) => {
+    const examId = `ex-${Date.now()}`;
+    const newQuestions: Question[] = questions.map((q, index) => ({
+      ...q,
+      id: `q-${examId}-${index + 1}`,
+      examId,
+    }));
+
     setDb((prev) => ({
       ...prev,
-      exams: [exam, ...prev.exams],
-      questions: [...prev.questions, ...questions],
+      exams: [...prev.exams, { ...exam, id: examId }],
+      questions: [...prev.questions, ...newQuestions],
     }));
   };
 
-  const submitExamAttempt = (attempt: ExamAttempt) => {
+  const recordExamAttempt = (attempt: ExamAttempt) => {
     setDb((prev) => ({
       ...prev,
       attempts: [...prev.attempts, attempt],
@@ -223,26 +319,40 @@ export const PrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     attemptId: string,
     questionId: string,
     awardedMarks: number,
-    feedback: string
+    teacherFeedback?: string
   ) => {
     setDb((prev) => ({
       ...prev,
       attempts: prev.attempts.map((att) => {
         if (att.id !== attemptId) return att;
+
         const updatedAnswers = att.answers.map((ans) =>
           ans.questionId === questionId
-            ? { ...ans, awardedMarks, teacherFeedback: feedback, isCorrect: awardedMarks > 0 }
+            ? {
+                ...ans,
+                awardedMarks,
+                isCorrect: awardedMarks > 0,
+                teacherFeedback,
+              }
             : ans
         );
-        const recalculatedEarned = updatedAnswers.reduce(
+
+        const totalEarned = updatedAnswers.reduce(
           (sum, ans) => sum + (ans.awardedMarks ?? 0),
           0
         );
+
+        const hasUnreviewed = updatedAnswers.some(
+          (ans) => ans.awardedMarks === undefined
+        );
+
         return {
           ...att,
           answers: updatedAnswers,
-          earnedMarks: recalculatedEarned,
-          gradingStatus: 'teacher_graded',
+          earnedMarks: totalEarned,
+          gradingStatus: hasUnreviewed
+            ? 'pending_teacher_review'
+            : 'teacher_graded',
         };
       }),
     }));
@@ -265,92 +375,52 @@ export const PrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     }));
   };
 
-  const adminUpdateUserRole = (profileId: string, role: UserRole) => {
-    setDb((prev) => ({
-      ...prev,
-      profiles: prev.profiles.map((p) =>
-        p.id === profileId ? { ...p, role } : p
-      ),
-    }));
+  const resetPrototypeData = () => {
+    setDb(cloneInitialDb());
+    setActiveStudentId(DEMO_ACTIVE_IDS.studentId);
+    setActiveTeacherId(DEMO_ACTIVE_IDS.teacherId);
+    setActiveAdminId(DEMO_ACTIVE_IDS.adminId);
   };
-
-  const adminRegisterProfile = (profile: Omit<Profile, 'id'>) => {
-    setDb((prev) => ({
-      ...prev,
-      profiles: [...prev.profiles, { ...profile, id: `usr-${Date.now()}` }],
-    }));
-  };
-
-  const adminEnrollStudentInCourse = (studentId: string, courseId: string) => {
-    setDb((prev) => {
-      const exists = prev.studentCourses.some(
-        (sc) => sc.studentId === studentId && sc.courseId === courseId
-      );
-      if (exists) return prev;
-      const student = prev.profiles.find((p) => p.id === studentId);
-      const course = prev.courses.find((c) => c.id === courseId);
-      if (!student || !course) return prev;
-
-      return {
-        ...prev,
-        studentCourses: [
-          ...prev.studentCourses,
-          {
-            id: `sc-${Date.now()}`,
-            studentId,
-            courseId,
-            enrolledAt: new Date().toISOString(),
-            enrolledTerm: course.offeringTerm,
-            enrollmentType: resolveEnrollmentType(student, course),
-          },
-        ],
-      };
-    });
-  };
-
-  const updateInstitutionSettings = (patch: Partial<InstitutionSettings>) => {
-    setDb((prev) => ({
-      ...prev,
-      institutionSettings: { ...prev.institutionSettings, ...patch },
-    }));
-  };
-
-  const resetPrototypeData = () => setDb(INITIAL_MOCK_DB);
 
   return (
-    <PrototypeContext.Provider
+    <PrototypeStoreContext.Provider
       value={{
         db,
-        activeStudentId: DEMO_ACTIVE_IDS.studentId,
-        activeTeacherId: DEMO_ACTIVE_IDS.teacherId,
-        activeAdminId: DEMO_ACTIVE_IDS.adminId,
+        activeStudentId,
+        activeTeacherId,
+        activeAdminId,
+        setActiveStudentId,
+        setActiveTeacherId,
+        setActiveAdminId,
+        loginByInstitutionalId,
         updateOwnProfileInfo,
-        toggleLectureCompleted,
-        addLecture,
-        addLectureNote,
-        replaceLectureNote,
-        deleteLectureNote,
-        markBulkAttendance,
-        setSingleAttendance,
-        createExamWithQuestions,
-        submitExamAttempt,
-        gradeLongAnswer,
-        addPreviousQuestion,
-        deletePreviousQuestion,
         adminUpdateUserRole,
         adminRegisterProfile,
         adminEnrollStudentInCourse,
         updateInstitutionSettings,
+        toggleLectureCompletion,
+        addLecture,
+        addLectureNote,
+        deleteLectureNote,
+        setAttendanceStatus,
+        bulkSetAttendance,
+        createExamWithQuestions,
+        recordExamAttempt,
+        gradeLongAnswer,
+        addPreviousQuestion,
+        deletePreviousQuestion,
         resetPrototypeData,
       }}
     >
       {children}
-    </PrototypeContext.Provider>
+    </PrototypeStoreContext.Provider>
   );
 };
 
-export function usePrototypeStore() {
-  const ctx = useContext(PrototypeContext);
-  if (!ctx) throw new Error('usePrototypeStore must be used inside PrototypeProvider');
+export const usePrototypeStore = (): PrototypeStoreContextValue => {
+  const ctx = useContext(PrototypeStoreContext);
+  if (!ctx) {
+    throw new Error('usePrototypeStore must be used within a PrototypeStoreProvider');
+  }
   return ctx;
-}
+};
