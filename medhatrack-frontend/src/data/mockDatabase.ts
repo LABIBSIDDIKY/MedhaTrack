@@ -1,7 +1,6 @@
 import {
   AcademicSemester,
   AcademicYear,
-  Achievement,
   AttendanceRecord,
   Course,
   Exam,
@@ -212,9 +211,9 @@ function buildTierAchievements(
   profiles: Profile[],
   attempts: ExamAttempt[],
   attendance: AttendanceRecord[]
-): Achievement[] {
+): MockDatabase['achievements'] {
   const students = profiles.filter((p) => p.role === 'student');
-  const seeded: Achievement[] = [];
+  const seeded = [] as MockDatabase['achievements'];
 
   for (const student of students) {
     const instId = student.institutionalId ?? '';
@@ -256,7 +255,7 @@ function buildTierAchievements(
         ? `Achieved strong first-attempt understanding in ${tierLabel} assessments.`
         : `Completed initial ${tierLabel} checkpoint evaluation on first attempt.`,
       unlockedAt: '2026-11-16T10:05:00Z',
-    } as Achievement);
+    } as MockDatabase['achievements'][number]);
 
     if (hasAttendance || student.id.startsWith('stu-')) {
       seeded.push({
@@ -265,7 +264,7 @@ function buildTierAchievements(
         title: `${tierLabel} Session Consistency`,
         description: `Maintained active lecture attendance across ${tierLabel} coursework.`,
         unlockedAt: '2026-11-15T10:15:00Z',
-      } as Achievement);
+      } as MockDatabase['achievements'][number]);
     }
   }
 
