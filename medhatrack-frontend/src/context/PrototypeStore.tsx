@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useMemo, useState } from 'react';
 import {
   AttendanceStatus,
+  Course,
   EditableProfileFields,
   Exam,
   ExamAttempt,
@@ -36,6 +37,37 @@ export function getTierFromInstitutionalId(
   return null;
 }
 
+export function getCourseTierCode(
+  course: Course,
+  db: MockDatabase
+): InstitutionTierCode {
+  const combined = `${course.offeringTerm} ${course.department} ${course.code}`;
+
+  if (/\bhsc\b|\bcollege\b|-c(11|12)\b|\bclass\s*(11|12)\b/i.test(combined)) {
+    return '2';
+  }
+  if (
+    /\bssc\b|\bschool\b|-c([1-9]|10)\b|\bclass\s*([1-9]|10)\b/i.test(combined)
+  ) {
+    return '1';
+  }
+  if (/\buniversity\b|-y[1-4]s[1-3]\b|\byear\s*[1-4]\b/i.test(combined)) {
+    return '3';
+  }
+
+  const assignedTeacherIds = db.teacherCourses
+    .filter((tc) => tc.courseId === course.id)
+    .map((tc) => tc.teacherId);
+
+  for (const teacherId of assignedTeacherIds) {
+    const teacher = db.profiles.find((p) => p.id === teacherId);
+    const tier = getTierFromInstitutionalId(teacher?.institutionalId);
+    if (tier) return tier;
+  }
+
+  return '3';
+}
+
 function cloneInitialDb(): MockDatabase {
   return JSON.parse(JSON.stringify(INITIAL_MOCK_DB)) as MockDatabase;
 }
@@ -46,6 +78,7 @@ export interface PrototypeStoreContextValue {
   activeTeacherId: string;
   activeAdminId: string;
   activeTier: InstitutionTierCode | null;
+  tierCourses: Course[];
   setActiveStudentId: (id: string) => void;
   setActiveTeacherId: (id: string) => void;
   setActiveAdminId: (id: string) => void;
@@ -135,6 +168,14 @@ export const PrototypeStoreProvider: React.FC<{ children: React.ReactNode }> = (
       '3'
     );
   }, [db.profiles, activeStudentId, activeTeacherId]);
+
+  const tierCourses = useMemo<Course[]>(() => {
+    if (!activeTier) return db.courses;
+    const scoped = db.courses.filter(
+      (course) => getCourseTierCode(course, db) === activeTier
+    );
+    return scoped.length > 0 ? scoped : db.courses;
+  }, [db, activeTier]);
 
   const setActiveStudentId = (id: string) => {
     setActiveStudentIdRaw(id);
@@ -533,6 +574,7 @@ export const PrototypeStoreProvider: React.FC<{ children: React.ReactNode }> = (
         activeTeacherId,
         activeAdminId,
         activeTier,
+        tierCourses,
         setActiveStudentId,
         setActiveTeacherId,
         setActiveAdminId,

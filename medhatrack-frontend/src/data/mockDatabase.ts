@@ -1,6 +1,7 @@
 import {
   AcademicSemester,
   AcademicYear,
+  Achievement,
   AttendanceRecord,
   Course,
   Exam,
@@ -207,6 +208,70 @@ function buildUniversitySpecs(): UniversityCourseSpec[] {
   return specs;
 }
 
+function buildTierAchievements(
+  profiles: Profile[],
+  attempts: ExamAttempt[],
+  attendance: AttendanceRecord[]
+): Achievement[] {
+  const students = profiles.filter((p) => p.role === 'student');
+  const seeded: Achievement[] = [];
+
+  for (const student of students) {
+    const instId = student.institutionalId ?? '';
+    const tier: '1' | '2' | '3' =
+      /^\d{13}$/.test(instId) && ['1', '2', '3'].includes(instId[4])
+        ? (instId[4] as '1' | '2' | '3')
+        : student.id.includes('col')
+          ? '2'
+          : student.id.includes('sch')
+            ? '1'
+            : '3';
+
+    const tierLabel =
+      tier === '1'
+        ? 'School (SSC)'
+        : tier === '2'
+          ? 'College (HSC)'
+          : 'University';
+
+    const studentAttempts = attempts.filter(
+      (a) => a.studentId === student.id && a.attemptType === 'original'
+    );
+    const studentAttendance = attendance.filter(
+      (a) => a.studentId === student.id
+    );
+
+    const hasStrongScore = studentAttempts.some(
+      (a) => a.availableMarks > 0 && a.earnedMarks / a.availableMarks >= 0.85
+    );
+    const hasAttendance = studentAttendance.some(
+      (a) => a.status === 'present' || a.status === 'late'
+    );
+
+    seeded.push({
+      id: `ach-${student.id}-first-attempt`,
+      studentId: student.id,
+      title: `${tierLabel} First-Attempt Milestone`,
+      description: hasStrongScore
+        ? `Achieved strong first-attempt understanding in ${tierLabel} assessments.`
+        : `Completed initial ${tierLabel} checkpoint evaluation on first attempt.`,
+      unlockedAt: '2026-11-16T10:05:00Z',
+    } as Achievement);
+
+    if (hasAttendance || student.id.startsWith('stu-')) {
+      seeded.push({
+        id: `ach-${student.id}-attendance`,
+        studentId: student.id,
+        title: `${tierLabel} Session Consistency`,
+        description: `Maintained active lecture attendance across ${tierLabel} coursework.`,
+        unlockedAt: '2026-11-15T10:15:00Z',
+      } as Achievement);
+    }
+  }
+
+  return seeded;
+}
+
 const RAW_MOCK_DB: MockDatabase = {
   institutionSettings: {
     lateAttendanceWeight: 0.5,
@@ -384,7 +449,6 @@ function seedOfferingRecords(
   const tLast = TEACHER_LAST_NAMES[(seedIndex * 3) % TEACHER_LAST_NAMES.length];
   const teacherId = `tch-${idPrefix}`;
 
-  // Pure 7-digit Teacher ID: index 0 is tier ('1' | '2' | '3')
   const blockCode = String(100 + (seedIndex % 900));
   const serialCode = String(100 + ((seedIndex * 7) % 900));
   const teacherInstId = `${tier}${blockCode}${serialCode}`;
@@ -477,7 +541,6 @@ function seedOfferingRecords(
     const sLast = TEACHER_LAST_NAMES[(seedIndex + sIdx) % TEACHER_LAST_NAMES.length];
     const studentId = `stu-${idPrefix}-${sIdx + 1}`;
 
-    // Pure 13-digit Student ID: 4-digit year + tier at index 4 + 8-digit serial
     const yearPrefix = String(2025 + (seedIndex % 2));
     const studentSerial = String(
       10000000 + ((seedIndex * 13 + sIdx) % 89999999)
@@ -571,7 +634,6 @@ function buildCompleteDatabase(baseDb: MockDatabase): MockDatabase {
   const sections = ['Section A', 'Section B', 'Section C', 'Section D'];
   let seedIndex = 0;
 
-  // 1. Classes 1 - 12 (School & College)
   for (const spec of buildClassSpecs()) {
     const isSchool = spec.tier === '1';
     const department = isSchool
@@ -606,7 +668,6 @@ function buildCompleteDatabase(baseDb: MockDatabase): MockDatabase {
     }
   }
 
-  // 2. University Years 1 - 4, Semesters 1 - 3
   for (const uSpec of buildUniversitySpecs()) {
     for (let secIdx = 0; secIdx < 3; secIdx++) {
       seedOfferingRecords(
@@ -627,6 +688,11 @@ function buildCompleteDatabase(baseDb: MockDatabase): MockDatabase {
     }
   }
 
+  const achievements = [
+    ...baseDb.achievements,
+    ...buildTierAchievements(profiles, attempts, attendance),
+  ];
+
   return {
     ...baseDb,
     profiles,
@@ -638,6 +704,7 @@ function buildCompleteDatabase(baseDb: MockDatabase): MockDatabase {
     exams,
     attempts,
     attendance,
+    achievements,
   };
 }
 
