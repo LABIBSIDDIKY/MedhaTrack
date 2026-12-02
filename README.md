@@ -1,4 +1,19 @@
-MedhaTrack
+ PROJECT TITILE: MedhaTrack 
+ 
+ TEAM NAME: GORIBER DOL
+
+
+## Team Members
+
+| # | Name |
+| :--- | :--- |
+| 1 | Saiful Siddiky Labib |
+| 2 | Rehan Khadem |
+| 3 | Md Shah Naohaj Khan |
+| 4 | Sarhan Saad | 
+
+
+
 Round 1 Draft — Under Active Development (Frontend Only): This document describes an early Round 1 frontend draft of MedhaTrack that is still under active development. The current repository (medhatrack-frontend) covers the client-side application and local prototype state only; backend services, persistent cloud databases, and production security enforcement are planned for later stages.
 
 MedhaTrack is a full-stack academic management, assessment, and learning-outcome analytics platform designed for School (SSC), College (HSC), and University institutions in Bangladesh. Built with strict role isolation, structured institutional ID encoding, first-attempt mastery integrity, and interactive visual analytics, MedhaTrack separates genuine student understanding from retake practice and teacher lecture delivery.
@@ -101,21 +116,6 @@ Leaderboards & Achievements (/student/leaderboard, /student/achievements): Compe
 
 Profile Settings (/student/profile): Editable contact info, study focus, location, bio, and avatar while keeping Full Name, Institutional ID, and Role locked.
 
-Teacher Portal (/teacher/*)
-Faculty Dashboard (/teacher/dashboard): Assigned course metrics, pending manual grading alerts, and lecture completion summary.
-
-Subject Workspace (/teacher/subjects, /teacher/subjects/:courseId): Create lectures, toggle lecture delivery status, and upload, replace, or delete lecture note PDFs.
-
-Student Roster & Profile View (/teacher/students, /teacher/students/:studentId): Inspect enrolled students across assigned sections, cross-cohort status, attendance rates, and exam performance.
-
-Exam Authoring Studio (/teacher/assessments/new): Build multi-format exams (MCQ, True/False, Short, Long) with custom duration, retake permissions, retake duration, and post-submit answer/explanation visibility toggles.
-
-Manual Grading Queue (/teacher/grading): Review and score student long-answer submissions with written feedback that dynamically recalculates attempt totals.
-
-Past Question Archive & Attendance (/teacher/past-questions, /teacher/attendance): Upload/manage previous exam papers and record individual or bulk lecture attendance (Present, Late, Absent).
-
-Subject Analytics (/teacher/analytics): Per-class 10-band grade distribution pie charts, cohort trend comparisons, attendance donut charts, and the official grading scale table.
-
 Detached Admin Console (/admin)
 Isolated Authentication Gate: Requires valid EMP-YYYY-SSSS ID and strong password.
 
@@ -155,6 +155,7 @@ Data Visualization	Recharts (PieChart, BarChart, LineChart, ResponsiveContainer)
 State & Planned Backend	Frontend-only React Context (PrototypeStore) → Planned Supabase (Auth, PostgreSQL + RLS, Private Storage)
 Project Structure
 Plaintext
+
 medhatrack-frontend/
 ├── index.html
 ├── package.json
@@ -195,26 +196,6 @@ medhatrack-frontend/
 Getting Started
 This Round 1 draft runs entirely on the frontend using local mock data and does not require a live backend to explore.
 
-Prerequisites
-Node.js 18.0+ and npm 9.0+
-
-1. Install Dependencies
-Bash
-git clone https://github.com/LABIBSIDDIKY/medhatrack-frontend.git
-cd medhatrack-frontend
-npm install
-2. Configure Environment Variables (Optional for Local Prototype)
-Create a .env.local file in the root directory when preparing future Supabase or Web3Forms connections (not required for the local frontend prototype):
-
-Code snippet
-VITE_SUPABASE_URL=https://your-project-ref.supabase.co
-VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
-VITE_ENABLE_WEB3FORMS=false
-VITE_WEB3FORMS_ACCESS_KEY=your-web3forms-key
-3. Run Development Server & Production Build
-Bash
-# Start local development server at http://localhost:5173
-npm run dev
 
 # Type-check and build optimized production bundle
 npm run build
@@ -232,15 +213,6 @@ School (1)	Student	Rafiul Karim (SSC Class 10)	2025101100001	MedhaTrack2026
 School (1)	Teacher	Md. Rezaul Karim (SSC Science)	1010001	MedhaTrack2026
 Administration	Admin	Zahidul Hasan (/admin)	EMP-2024-0001	AdminSecure2026
 Supabase Production Integration
-(Planned roadmap — not yet wired in this Round 1 frontend draft.)
 
-To transition from the local PrototypeStore to a live Supabase backend in future rounds:
 
-PostgreSQL Schema & RLS: Provision tables matching src/types/medhatrack.ts (profiles, courses, teacher_courses, student_courses, lectures, lecture_notes, attendance, exams, questions, exam_attempts, previous_questions, achievements, institution_settings) with Row-Level Security policies enforcing role boundaries and locking full_name, institutional_id, and role.
 
-Authentication Lookup: Map institutional IDs (2024321130001, 3210001, EMP-2024-0001) to account emails via a server-side RPC/Edge Function prior to calling supabase.auth.signInWithPassword.
-
-Private File Storage: Store lecture notes, past question PDFs, and avatars in private Supabase Storage buckets (lecture-notes, past-questions, avatars) served via time-limited createSignedUrl links.
-
-License
-This project is licensed under the MIT License. Developed by Saiful Siddiky Labib (@LABIBSIDDIKY).
