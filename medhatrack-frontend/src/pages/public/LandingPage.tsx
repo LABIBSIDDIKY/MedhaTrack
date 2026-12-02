@@ -158,10 +158,10 @@ export const LandingPage: React.FC = () => {
                 </div>
 
                 <div className="rounded-xl p-4 bg-gradient-to-br from-amber-500/10 to-orange-500/10 border border-amber-200/80 dark:border-amber-500/25">
-                  <ShieldCheck className="w-5 h-5 text-amber-600 mb-2" />
-                  <p className="text-2xl font-extrabold text-ink">RLS Ready</p>
-                  <p className="text-xs text-muted">Role-Isolated Security</p>
-                </div>
+  <ShieldCheck className="w-5 h-5 text-amber-600 mb-2" />
+  <p className="text-2xl font-extrabold text-ink">Role Views</p>
+  <p className="text-xs text-muted">Student, Teacher &amp; Admin UI</p>
+</div>
               </div>
             </motion.div>
           </div>
