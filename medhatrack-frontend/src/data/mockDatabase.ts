@@ -1,4 +1,15 @@
-import { MockDatabase } from '../types/medhatrack';
+import {
+  Attempt,
+  AttendanceRecord,
+  Course,
+  Exam,
+  Lecture,
+  LectureNote,
+  MockDatabase,
+  Profile,
+  StudentCourse,
+  TeacherCourse,
+} from '../types/medhatrack';
 
 export const DEMO_ACTIVE_IDS = {
   studentId: 'stu-reehan',
@@ -6,7 +17,214 @@ export const DEMO_ACTIVE_IDS = {
   adminId: 'adm-root',
 };
 
-export const INITIAL_MOCK_DB: MockDatabase = {
+interface CurriculumSubjectSpec {
+  tier: '1' | '2';
+  classNumber: number;
+  code: string;
+  title: string;
+  stream: 'General' | 'Science' | 'Business Studies' | 'Humanities';
+}
+
+const SCHOOL_SUBJECT_TEMPLATES: Omit<
+  CurriculumSubjectSpec,
+  'tier' | 'classNumber'
+>[] = [
+  { code: 'BAN', title: 'Bangla', stream: 'General' },
+  { code: 'ENG', title: 'English', stream: 'General' },
+  { code: 'MAT', title: 'Mathematics', stream: 'General' },
+  { code: 'REL', title: 'Religion & Moral Education', stream: 'General' },
+];
+
+const PRIMARY_EXTRA_TEMPLATES: Omit<
+  CurriculumSubjectSpec,
+  'tier' | 'classNumber'
+>[] = [
+  { code: 'SCI-P', title: 'Elementary Science', stream: 'General' },
+  { code: 'BGS-P', title: 'Bangladesh & Global Studies', stream: 'General' },
+];
+
+const JUNIOR_EXTRA_TEMPLATES: Omit<
+  CurriculumSubjectSpec,
+  'tier' | 'classNumber'
+>[] = [
+  { code: 'ICT-J', title: 'Information & Communication Technology', stream: 'General' },
+  { code: 'SCI-J', title: 'General Science', stream: 'General' },
+  { code: 'BGS-J', title: 'Bangladesh & Global Studies', stream: 'General' },
+];
+
+const SSC_SUBJECT_TEMPLATES: Omit<
+  CurriculumSubjectSpec,
+  'tier' | 'classNumber'
+>[] = [
+  { code: 'SSC-101', title: 'Bangla 1st & 2nd Paper', stream: 'General' },
+  { code: 'SSC-107', title: 'English 1st & 2nd Paper', stream: 'General' },
+  { code: 'SSC-109', title: 'General Mathematics', stream: 'General' },
+  { code: 'SSC-111', title: 'Religion & Moral Education', stream: 'General' },
+  { code: 'SSC-275', title: 'Information & Communication Technology', stream: 'General' },
+  { code: 'SSC-136', title: 'Physics', stream: 'Science' },
+  { code: 'SSC-137', title: 'Chemistry', stream: 'Science' },
+  { code: 'SSC-138', title: 'Biology', stream: 'Science' },
+  { code: 'SSC-126', title: 'Higher Mathematics', stream: 'Science' },
+  { code: 'SSC-146', title: 'Accounting', stream: 'Business Studies' },
+  { code: 'SSC-152', title: 'Finance & Banking', stream: 'Business Studies' },
+  { code: 'SSC-143', title: 'Business Entrepreneurship', stream: 'Business Studies' },
+  { code: 'SSC-153', title: 'History of Bangladesh & World Civilization', stream: 'Humanities' },
+  { code: 'SSC-110', title: 'Geography & Environment', stream: 'Humanities' },
+  { code: 'SSC-140', title: 'Civics & Citizenship', stream: 'Humanities' },
+  { code: 'SSC-119', title: 'Economics', stream: 'Humanities' },
+];
+
+const HSC_SUBJECT_TEMPLATES: Omit<
+  CurriculumSubjectSpec,
+  'tier' | 'classNumber'
+>[] = [
+  { code: 'HSC-101', title: 'Bangla (1st & 2nd Paper)', stream: 'General' },
+  { code: 'HSC-107', title: 'English (1st & 2nd Paper)', stream: 'General' },
+  { code: 'HSC-275', title: 'Information & Communication Technology', stream: 'General' },
+  { code: 'HSC-174', title: 'Physics (1st & 2nd Paper)', stream: 'Science' },
+  { code: 'HSC-176', title: 'Chemistry (1st & 2nd Paper)', stream: 'Science' },
+  { code: 'HSC-178', title: 'Biology (1st & 2nd Paper)', stream: 'Science' },
+  { code: 'HSC-265', title: 'Higher Mathematics (1st & 2nd Paper)', stream: 'Science' },
+  { code: 'HSC-253', title: 'Accounting (1st & 2nd Paper)', stream: 'Business Studies' },
+  { code: 'HSC-277', title: 'Business Organization & Management', stream: 'Business Studies' },
+  { code: 'HSC-292', title: 'Finance, Banking & Insurance', stream: 'Business Studies' },
+  { code: 'HSC-109', title: 'Economics (1st & 2nd Paper)', stream: 'Business Studies' },
+  { code: 'HSC-129', title: 'Statistics (1st & 2nd Paper)', stream: 'Business Studies' },
+  { code: 'HSC-269', title: 'Civics & Good Governance', stream: 'Humanities' },
+  { code: 'HSC-304', title: 'History (1st & 2nd Paper)', stream: 'Humanities' },
+  { code: 'HSC-267', title: 'Islamic History & Culture', stream: 'Humanities' },
+  { code: 'HSC-117', title: 'Sociology (1st & 2nd Paper)', stream: 'Humanities' },
+  { code: 'HSC-271', title: 'Social Work (1st & 2nd Paper)', stream: 'Humanities' },
+  { code: 'HSC-121', title: 'Logic (1st & 2nd Paper)', stream: 'Humanities' },
+  { code: 'HSC-125', title: 'Geography (1st & 2nd Paper)', stream: 'Humanities' },
+  { code: 'HSC-123', title: 'Psychology (1st & 2nd Paper)', stream: 'Humanities' },
+];
+
+const TEACHER_FIRST_NAMES = [
+  'Abdul Ahad',
+  'Nasrin',
+  'Tanvir',
+  'Farhana',
+  'Mahmudul',
+  'Sharmin',
+  'Kamrul',
+  'Nusrat',
+  'Tariqul',
+  'Sabina',
+  'Rashedul',
+  'Mehnaz',
+  'Ashraful',
+  'Lamia',
+  'Rezaul',
+  'Samira',
+  'Habibur',
+  'Tanjina',
+  'Zahidul',
+  'Sumaiya',
+];
+
+const TEACHER_LAST_NAMES = [
+  'Emon',
+  'Akter',
+  'Hasan',
+  'Islam',
+  'Chowdhury',
+  'Rahman',
+  'Hossain',
+  'Begum',
+  'Ahmed',
+  'Khatun',
+  'Siddiqui',
+  'Khan',
+  'Mia',
+  'Sarker',
+  'Bhuiyan',
+];
+
+const STUDENT_FIRST_NAMES = [
+  'Arafat',
+  'Mim',
+  'Sajib',
+  'Tania',
+  'Nabil',
+  'Raisa',
+  'Fahim',
+  'Jannat',
+  'Mehedi',
+  'Bristi',
+  'Asif',
+  'Prity',
+  'Sakib',
+  'Farzana',
+  'Riad',
+  'Nadia',
+  'Imran',
+  'Anika',
+  'Shuvo',
+  'Maliha',
+];
+
+function buildCurriculumSpecs(): CurriculumSubjectSpec[] {
+  const specs: CurriculumSubjectSpec[] = [];
+
+  for (let cls = 1; cls <= 5; cls++) {
+    for (const item of [
+      ...SCHOOL_SUBJECT_TEMPLATES,
+      ...PRIMARY_EXTRA_TEMPLATES,
+    ]) {
+      specs.push({
+        tier: '1',
+        classNumber: cls,
+        code: `${item.code}-C${cls}`,
+        title: `${item.title} (Class ${cls})`,
+        stream: item.stream,
+      });
+    }
+  }
+
+  for (let cls = 6; cls <= 8; cls++) {
+    for (const item of [
+      ...SCHOOL_SUBJECT_TEMPLATES,
+      ...JUNIOR_EXTRA_TEMPLATES,
+    ]) {
+      specs.push({
+        tier: '1',
+        classNumber: cls,
+        code: `${item.code}-C${cls}`,
+        title: `${item.title} (Class ${cls})`,
+        stream: item.stream,
+      });
+    }
+  }
+
+  for (let cls = 9; cls <= 10; cls++) {
+    for (const item of SSC_SUBJECT_TEMPLATES) {
+      specs.push({
+        tier: '1',
+        classNumber: cls,
+        code: `${item.code}-C${cls}`,
+        title: `${item.title} (Class ${cls})`,
+        stream: item.stream,
+      });
+    }
+  }
+
+  for (let cls = 11; cls <= 12; cls++) {
+    for (const item of HSC_SUBJECT_TEMPLATES) {
+      specs.push({
+        tier: '2',
+        classNumber: cls,
+        code: `${item.code}-C${cls}`,
+        title: `${item.title} (Class ${cls})`,
+        stream: item.stream,
+      });
+    }
+  }
+
+  return specs;
+}
+
+const RAW_MOCK_DB: MockDatabase = {
   institutionSettings: {
     lateAttendanceWeight: 0.5,
     teacherLeaderboardStudentVisibility: 'full',
@@ -14,9 +232,7 @@ export const INITIAL_MOCK_DB: MockDatabase = {
   },
 
   profiles: [
-    // =========================================================================
     // UNIVERSITY STUDENTS (Level 3 — 13-digit IDs: YYYY 3 GG CC RRRR)
-    // =========================================================================
     {
       id: 'stu-reehan',
       institutionalId: '2024321130069',
@@ -110,9 +326,7 @@ export const INITIAL_MOCK_DB: MockDatabase = {
       academicSemester: 1,
     },
 
-    // =========================================================================
-    // COLLEGE STUDENTS (Level 2 — 13-digit IDs: YYYY 2 GG 11/12 RRRR)
-    // =========================================================================
+    // COLLEGE STUDENTS (Level 2)
     {
       id: 'stu-col-ayesha',
       institutionalId: '2025201120001',
@@ -173,9 +387,7 @@ export const INITIAL_MOCK_DB: MockDatabase = {
       academicSemester: 1,
     },
 
-    // =========================================================================
-    // SCHOOL STUDENTS (Level 1 — 13-digit IDs: YYYY 1 GG 01..10 RRRR)
-    // =========================================================================
+    // SCHOOL STUDENTS (Level 1)
     {
       id: 'stu-sch-rafi',
       institutionalId: '2025101100001',
@@ -236,9 +448,7 @@ export const INITIAL_MOCK_DB: MockDatabase = {
       academicSemester: 1,
     },
 
-    // =========================================================================
-    // TEACHERS — UNIVERSITY (3), COLLEGE (2), SCHOOL (1) (7-digit Mentor Codes)
-    // =========================================================================
+    // TEACHERS — UNIVERSITY (3), COLLEGE (2), SCHOOL (1)
     {
       id: 'tch-shah',
       institutionalId: '3210420',
@@ -378,9 +588,7 @@ export const INITIAL_MOCK_DB: MockDatabase = {
       bio: 'Assistant Teacher for SSC Chemistry and Biology.',
     },
 
-    // =========================================================================
-    // ADMIN — Employee ID (EMP-YYYY-SSSS)
-    // =========================================================================
+    // ADMIN
     {
       id: 'adm-root',
       institutionalId: 'EMP-2024-0469',
@@ -397,9 +605,6 @@ export const INITIAL_MOCK_DB: MockDatabase = {
   ],
 
   courses: [
-    // =========================================================================
-    // UNIVERSITY COURSES (Level 3 — CSE / SE)
-    // =========================================================================
     {
       id: 'crs-cn-a',
       code: 'CSE-341',
@@ -466,161 +671,9 @@ export const INITIAL_MOCK_DB: MockDatabase = {
       offeringTerm: 'Fall 2026',
       difficultyWeight: 1.03,
     },
-
-    // =========================================================================
-    // COLLEGE COURSES (Level 2 — HSC Class 11 & 12)
-    // =========================================================================
-    {
-      id: 'crs-col-ict',
-      code: 'HSC-ICT',
-      title: 'Information & Communication Technology',
-      section: 'Class 12 • Science',
-      department: 'College — Science',
-      catalogYear: 2,
-      catalogSemester: 1,
-      offeringTerm: 'HSC 2026',
-      difficultyWeight: 1.01,
-    },
-    {
-      id: 'crs-col-phy',
-      code: 'HSC-PHY',
-      title: 'Physics 1st & 2nd Paper (Mechanics & Electromagnetism)',
-      section: 'Class 12 • Science',
-      department: 'College — Science',
-      catalogYear: 2,
-      catalogSemester: 1,
-      offeringTerm: 'HSC 2026',
-      difficultyWeight: 1.04,
-    },
-    {
-      id: 'crs-col-chem',
-      code: 'HSC-CHM',
-      title: 'Chemistry 2nd Paper (Organic & Quantitative)',
-      section: 'Class 12 • Science',
-      department: 'College — Science',
-      catalogYear: 2,
-      catalogSemester: 1,
-      offeringTerm: 'HSC 2026',
-      difficultyWeight: 1.03,
-    },
-    {
-      id: 'crs-col-hmath',
-      code: 'HSC-MTH',
-      title: 'Higher Mathematics (Calculus & Vectors)',
-      section: 'Class 12 • Science',
-      department: 'College — Science',
-      catalogYear: 2,
-      catalogSemester: 1,
-      offeringTerm: 'HSC 2026',
-      difficultyWeight: 1.04,
-    },
-    {
-      id: 'crs-col-fin',
-      code: 'HSC-FIN',
-      title: 'Finance, Banking & Insurance',
-      section: 'Class 11 • Commerce',
-      department: 'College — Commerce',
-      catalogYear: 1,
-      catalogSemester: 1,
-      offeringTerm: 'HSC 2026',
-      difficultyWeight: 1.0,
-    },
-    {
-      id: 'crs-col-acc',
-      code: 'HSC-ACC',
-      title: 'Accounting 1st Paper (Financial Statements)',
-      section: 'Class 11 • Commerce',
-      department: 'College — Commerce',
-      catalogYear: 1,
-      catalogSemester: 1,
-      offeringTerm: 'HSC 2026',
-      difficultyWeight: 1.01,
-    },
-    {
-      id: 'crs-col-econ',
-      code: 'HSC-ECO',
-      title: 'Economics 1st Paper (Microeconomics)',
-      section: 'Class 11 • Arts',
-      department: 'College — Arts & Humanities',
-      catalogYear: 1,
-      catalogSemester: 1,
-      offeringTerm: 'HSC 2026',
-      difficultyWeight: 1.0,
-    },
-
-    // =========================================================================
-    // SCHOOL COURSES (Level 1 — SSC Class 8, 9 & 10)
-    // =========================================================================
-    {
-      id: 'crs-sch-phy',
-      code: 'SSC-PHY',
-      title: 'Physics (Motion, Force, Work & Optics)',
-      section: 'Class 10 • Science',
-      department: 'School — Science',
-      catalogYear: 2,
-      catalogSemester: 1,
-      offeringTerm: 'SSC 2026',
-      difficultyWeight: 1.02,
-    },
-    {
-      id: 'crs-sch-chem',
-      code: 'SSC-CHM',
-      title: 'Chemistry (Periodic Table, Bonding & Acids-Bases)',
-      section: 'Class 10 • Science',
-      department: 'School — Science',
-      catalogYear: 2,
-      catalogSemester: 1,
-      offeringTerm: 'SSC 2026',
-      difficultyWeight: 1.02,
-    },
-    {
-      id: 'crs-sch-bio',
-      code: 'SSC-BIO',
-      title: 'Biology (Cell Division, Bioenergetics & Genetics)',
-      section: 'Class 10 • Science',
-      department: 'School — Science',
-      catalogYear: 2,
-      catalogSemester: 1,
-      offeringTerm: 'SSC 2026',
-      difficultyWeight: 1.0,
-    },
-    {
-      id: 'crs-sch-math',
-      code: 'SSC-MTH',
-      title: 'General Mathematics (Algebra, Geometry & Trigonometry)',
-      section: 'Class 10 • Science',
-      department: 'School — Science',
-      catalogYear: 2,
-      catalogSemester: 1,
-      offeringTerm: 'SSC 2026',
-      difficultyWeight: 1.01,
-    },
-    {
-      id: 'crs-sch-acc',
-      code: 'SSC-ACC',
-      title: 'Accounting & Business Entrepreneurship',
-      section: 'Class 9 • Commerce',
-      department: 'School — Commerce',
-      catalogYear: 1,
-      catalogSemester: 1,
-      offeringTerm: 'SSC 2026',
-      difficultyWeight: 1.0,
-    },
-    {
-      id: 'crs-sch-eng',
-      code: 'SSC-ENG',
-      title: 'English Grammar & Composition',
-      section: 'Class 8–10 • Compulsory',
-      department: 'School — General & Humanities',
-      catalogYear: 1,
-      catalogSemester: 1,
-      offeringTerm: 'SSC 2026',
-      difficultyWeight: 0.99,
-    },
   ],
 
   teacherCourses: [
-    // University
     { id: 'tc-1', teacherId: 'tch-shah', courseId: 'crs-cn-a', isLead: true },
     { id: 'tc-2', teacherId: 'tch-shah', courseId: 'crs-java', isLead: true },
     { id: 'tc-3', teacherId: 'tch-rahman', courseId: 'crs-cn-b', isLead: true },
@@ -628,93 +681,29 @@ export const INITIAL_MOCK_DB: MockDatabase = {
     { id: 'tc-5', teacherId: 'tch-mizanur', courseId: 'crs-cn-c', isLead: true },
     { id: 'tc-6', teacherId: 'tch-mizanur', courseId: 'crs-ca', isLead: true },
     { id: 'tc-6b', teacherId: 'tch-uni-farida', courseId: 'crs-se', isLead: false },
-
-    // College
-    { id: 'tc-7', teacherId: 'tch-col-nasrin', courseId: 'crs-col-ict', isLead: true },
-    { id: 'tc-8', teacherId: 'tch-col-nasrin', courseId: 'crs-col-chem', isLead: true },
-    { id: 'tc-8b', teacherId: 'tch-col-nasrin', courseId: 'crs-col-phy', isLead: true },
-    { id: 'tc-8c', teacherId: 'tch-col-nasrin', courseId: 'crs-col-hmath', isLead: true },
-    { id: 'tc-9', teacherId: 'tch-col-habib', courseId: 'crs-col-fin', isLead: true },
-    { id: 'tc-9b', teacherId: 'tch-col-habib', courseId: 'crs-col-acc', isLead: true },
-    { id: 'tc-9c', teacherId: 'tch-col-farzana', courseId: 'crs-col-econ', isLead: true },
-    { id: 'tc-9d', teacherId: 'tch-col-kamrul', courseId: 'crs-col-phy', isLead: false },
-
-    // School (Abdul Ahad Emon as Lead Teacher)
-    { id: 'tc-10', teacherId: 'tch-sch-emon', courseId: 'crs-sch-phy', isLead: true },
-    { id: 'tc-11', teacherId: 'tch-sch-emon', courseId: 'crs-sch-math', isLead: true },
-    { id: 'tc-11b', teacherId: 'tch-sch-emon', courseId: 'crs-sch-chem', isLead: true },
-    { id: 'tc-11c', teacherId: 'tch-sch-emon', courseId: 'crs-sch-bio', isLead: true },
-    { id: 'tc-12', teacherId: 'tch-sch-salma', courseId: 'crs-sch-acc', isLead: true },
-    { id: 'tc-12b', teacherId: 'tch-sch-mahbub', courseId: 'crs-sch-eng', isLead: true },
-    { id: 'tc-12c', teacherId: 'tch-sch-anwar', courseId: 'crs-sch-chem', isLead: false },
   ],
 
   studentCourses: [
-    // University Enrollments
     { id: 'sc-1', studentId: 'stu-reehan', courseId: 'crs-cn-a', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'Fall 2026', enrollmentType: 'regular' },
     { id: 'sc-2', studentId: 'stu-reehan', courseId: 'crs-java', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'Fall 2026', enrollmentType: 'cross_cohort' },
     { id: 'sc-3', studentId: 'stu-reehan', courseId: 'crs-se', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'Fall 2026', enrollmentType: 'regular' },
     { id: 'sc-4', studentId: 'stu-reehan', courseId: 'crs-ca', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'Fall 2026', enrollmentType: 'regular' },
-
     { id: 'sc-5', studentId: 'stu-nusrat', courseId: 'crs-cn-a', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'Fall 2026', enrollmentType: 'regular' },
     { id: 'sc-6', studentId: 'stu-nusrat', courseId: 'crs-java', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'Fall 2026', enrollmentType: 'cross_cohort' },
     { id: 'sc-7', studentId: 'stu-nusrat', courseId: 'crs-se', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'Fall 2026', enrollmentType: 'regular' },
-
     { id: 'sc-8', studentId: 'stu-samiul', courseId: 'crs-cn-a', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'Fall 2026', enrollmentType: 'regular' },
     { id: 'sc-9', studentId: 'stu-samiul', courseId: 'crs-java', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'Fall 2026', enrollmentType: 'cross_cohort' },
     { id: 'sc-10', studentId: 'stu-samiul', courseId: 'crs-se', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'Fall 2026', enrollmentType: 'regular' },
-
     { id: 'sc-11', studentId: 'stu-tasnim', courseId: 'crs-cn-a', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'Fall 2026', enrollmentType: 'cross_cohort' },
     { id: 'sc-12', studentId: 'stu-tasnim', courseId: 'crs-java', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'Fall 2026', enrollmentType: 'regular' },
-
     { id: 'sc-13', studentId: 'stu-mahmudul', courseId: 'crs-cn-a', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'Fall 2026', enrollmentType: 'cross_cohort' },
     { id: 'sc-14', studentId: 'stu-mahmudul', courseId: 'crs-se', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'Fall 2026', enrollmentType: 'cross_cohort' },
-
     { id: 'sc-15', studentId: 'stu-nadia', courseId: 'crs-cn-b', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'Fall 2026', enrollmentType: 'regular' },
     { id: 'sc-16', studentId: 'stu-farhan', courseId: 'crs-cn-c', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'Fall 2026', enrollmentType: 'regular' },
     { id: 'sc-16b', studentId: 'stu-uni-maliha', courseId: 'crs-se', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'Fall 2026', enrollmentType: 'cross_cohort' },
-
-    // College Enrollments
-    { id: 'sc-17', studentId: 'stu-col-ayesha', courseId: 'crs-col-ict', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'HSC 2026', enrollmentType: 'regular' },
-    { id: 'sc-18', studentId: 'stu-col-ayesha', courseId: 'crs-col-chem', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'HSC 2026', enrollmentType: 'regular' },
-    { id: 'sc-18b', studentId: 'stu-col-ayesha', courseId: 'crs-col-phy', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'HSC 2026', enrollmentType: 'regular' },
-    { id: 'sc-18c', studentId: 'stu-col-ayesha', courseId: 'crs-col-hmath', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'HSC 2026', enrollmentType: 'regular' },
-
-    { id: 'sc-19', studentId: 'stu-col-shakil', courseId: 'crs-col-ict', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'HSC 2026', enrollmentType: 'regular' },
-    { id: 'sc-20', studentId: 'stu-col-shakil', courseId: 'crs-col-chem', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'HSC 2026', enrollmentType: 'regular' },
-    { id: 'sc-20d', studentId: 'stu-col-shakil', courseId: 'crs-col-phy', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'HSC 2026', enrollmentType: 'regular' },
-
-    { id: 'sc-20b', studentId: 'stu-col-raisa', courseId: 'crs-col-ict', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'HSC 2026', enrollmentType: 'regular' },
-    { id: 'sc-20c', studentId: 'stu-col-raisa', courseId: 'crs-col-chem', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'HSC 2026', enrollmentType: 'regular' },
-    { id: 'sc-20e', studentId: 'stu-col-raisa', courseId: 'crs-col-hmath', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'HSC 2026', enrollmentType: 'regular' },
-
-    { id: 'sc-21', studentId: 'stu-col-fariha', courseId: 'crs-col-fin', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'HSC 2026', enrollmentType: 'regular' },
-    { id: 'sc-21c', studentId: 'stu-col-fariha', courseId: 'crs-col-acc', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'HSC 2026', enrollmentType: 'regular' },
-    { id: 'sc-21b', studentId: 'stu-col-tanvir', courseId: 'crs-col-ict', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'HSC 2026', enrollmentType: 'cross_cohort' },
-    { id: 'sc-21d', studentId: 'stu-col-tanvir', courseId: 'crs-col-econ', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'HSC 2026', enrollmentType: 'regular' },
-
-    // School Enrollments
-    { id: 'sc-22', studentId: 'stu-sch-rafi', courseId: 'crs-sch-phy', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'SSC 2026', enrollmentType: 'regular' },
-    { id: 'sc-23', studentId: 'stu-sch-rafi', courseId: 'crs-sch-math', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'SSC 2026', enrollmentType: 'regular' },
-    { id: 'sc-23b', studentId: 'stu-sch-rafi', courseId: 'crs-sch-chem', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'SSC 2026', enrollmentType: 'regular' },
-    { id: 'sc-23c', studentId: 'stu-sch-rafi', courseId: 'crs-sch-bio', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'SSC 2026', enrollmentType: 'regular' },
-
-    { id: 'sc-24', studentId: 'stu-sch-mim', courseId: 'crs-sch-phy', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'SSC 2026', enrollmentType: 'regular' },
-    { id: 'sc-25', studentId: 'stu-sch-mim', courseId: 'crs-sch-math', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'SSC 2026', enrollmentType: 'regular' },
-    { id: 'sc-25d', studentId: 'stu-sch-mim', courseId: 'crs-sch-bio', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'SSC 2026', enrollmentType: 'regular' },
-    { id: 'sc-25f', studentId: 'stu-sch-mim', courseId: 'crs-sch-chem', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'SSC 2026', enrollmentType: 'regular' },
-
-    { id: 'sc-25b', studentId: 'stu-sch-nafis', courseId: 'crs-sch-phy', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'SSC 2026', enrollmentType: 'regular' },
-    { id: 'sc-25c', studentId: 'stu-sch-nafis', courseId: 'crs-sch-math', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'SSC 2026', enrollmentType: 'regular' },
-    { id: 'sc-25e', studentId: 'stu-sch-nafis', courseId: 'crs-sch-chem', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'SSC 2026', enrollmentType: 'regular' },
-
-    { id: 'sc-26', studentId: 'stu-sch-joy', courseId: 'crs-sch-acc', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'SSC 2026', enrollmentType: 'regular' },
-    { id: 'sc-26b', studentId: 'stu-sch-suborna', courseId: 'crs-sch-math', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'SSC 2026', enrollmentType: 'cross_cohort' },
-    { id: 'sc-26c', studentId: 'stu-sch-suborna', courseId: 'crs-sch-eng', enrolledAt: '2026-09-01T08:00:00Z', enrolledTerm: 'SSC 2026', enrollmentType: 'regular' },
   ],
 
   lectures: [
-    // University Lectures
     {
       id: 'lec-cn-1',
       courseId: 'crs-cn-a',
@@ -779,800 +768,200 @@ export const INITIAL_MOCK_DB: MockDatabase = {
       completedAt: '2026-11-25T15:00:00Z',
       completedByTeacherId: 'tch-mizanur',
     },
-
-    // College Lectures (HSC)
-    {
-      id: 'lec-col-ict-1',
-      courseId: 'crs-col-ict',
-      lectureNumber: 1,
-      title: 'Number Systems, Boolean Algebra & Logic Gates',
-      description: 'Binary/Hexadecimal conversion, De Morgan theorems, and NAND/NOR universal gates.',
-      scheduledDate: '2026-11-11',
-      isCompletedByTeacher: true,
-      completedAt: '2026-11-11T11:00:00Z',
-      completedByTeacherId: 'tch-col-nasrin',
-    },
-    {
-      id: 'lec-col-ict-2',
-      courseId: 'crs-col-ict',
-      lectureNumber: 2,
-      title: 'HTML Web Design & C Programming Control Loops',
-      description: 'Semantic HTML tables, hyperlinks, and for/while loop tracing in C.',
-      scheduledDate: '2026-12-04',
-      isCompletedByTeacher: false,
-    },
-    {
-      id: 'lec-col-phy-1',
-      courseId: 'crs-col-phy',
-      lectureNumber: 1,
-      title: 'Newtonian Mechanics, Circular Motion & Gravitation',
-      description: 'Centripetal acceleration, escape velocity, and orbital motion.',
-      scheduledDate: '2026-11-13',
-      isCompletedByTeacher: true,
-      completedAt: '2026-11-13T10:30:00Z',
-      completedByTeacherId: 'tch-col-nasrin',
-    },
-    {
-      id: 'lec-col-chem-1',
-      courseId: 'crs-col-chem',
-      lectureNumber: 1,
-      title: 'Aliphatic & Aromatic Hydrocarbon Reaction Mechanisms',
-      description: 'Electrophilic substitution, Markovnikov rule, and functional group identification.',
-      scheduledDate: '2026-11-16',
-      isCompletedByTeacher: true,
-      completedAt: '2026-11-16T12:00:00Z',
-      completedByTeacherId: 'tch-col-nasrin',
-    },
-    {
-      id: 'lec-col-hmath-1',
-      courseId: 'crs-col-hmath',
-      lectureNumber: 1,
-      title: 'Limits, Differentiation Rules & Tangents',
-      description: 'First-principles derivatives, chain rule, and slope applications.',
-      scheduledDate: '2026-11-20',
-      isCompletedByTeacher: true,
-      completedAt: '2026-11-20T09:30:00Z',
-      completedByTeacherId: 'tch-col-nasrin',
-    },
-    {
-      id: 'lec-col-fin-1',
-      courseId: 'crs-col-fin',
-      lectureNumber: 1,
-      title: 'Time Value of Money & Capital Budgeting',
-      description: 'Present value, future value discounting, and NPV project evaluation.',
-      scheduledDate: '2026-11-18',
-      isCompletedByTeacher: true,
-      completedAt: '2026-11-18T10:30:00Z',
-      completedByTeacherId: 'tch-col-habib',
-    },
-    {
-      id: 'lec-col-acc-1',
-      courseId: 'crs-col-acc',
-      lectureNumber: 1,
-      title: 'Accounting Equation & Adjusting Entries',
-      description: 'Accrual adjustments, prepaid expenses, and trial balance worksheet.',
-      scheduledDate: '2026-11-22',
-      isCompletedByTeacher: true,
-      completedAt: '2026-11-22T11:00:00Z',
-      completedByTeacherId: 'tch-col-habib',
-    },
-    {
-      id: 'lec-col-econ-1',
-      courseId: 'crs-col-econ',
-      lectureNumber: 1,
-      title: 'Demand, Supply Elasticity & Market Equilibrium',
-      description: 'Price elasticity of demand, consumer surplus, and shifts in equilibrium.',
-      scheduledDate: '2026-11-24',
-      isCompletedByTeacher: true,
-      completedAt: '2026-11-24T10:00:00Z',
-      completedByTeacherId: 'tch-col-farzana',
-    },
-
-    // School Lectures (SSC — Lead Teacher: Abdul Ahad Emon)
-    {
-      id: 'lec-sch-phy-1',
-      courseId: 'crs-sch-phy',
-      lectureNumber: 1,
-      title: "Newton's Laws of Motion, Momentum & Friction",
-      description: 'Equations of linear motion, conservation of momentum, and frictional forces.',
-      scheduledDate: '2026-11-09',
-      isCompletedByTeacher: true,
-      completedAt: '2026-11-09T10:00:00Z',
-      completedByTeacherId: 'tch-sch-emon',
-    },
-    {
-      id: 'lec-sch-phy-2',
-      courseId: 'crs-sch-phy',
-      lectureNumber: 2,
-      title: 'Reflection & Refraction of Light in Spherical Mirrors',
-      description: 'Concave/convex mirror ray diagrams, focal length, and magnification.',
-      scheduledDate: '2026-12-05',
-      isCompletedByTeacher: false,
-    },
-    {
-      id: 'lec-sch-chem-1',
-      courseId: 'crs-sch-chem',
-      lectureNumber: 1,
-      title: 'Periodic Trends, Ionic & Covalent Bonding',
-      description: 'Valence electrons, electronegativity, and molecular bonding models.',
-      scheduledDate: '2026-11-13',
-      isCompletedByTeacher: true,
-      completedAt: '2026-11-13T11:15:00Z',
-      completedByTeacherId: 'tch-sch-emon',
-    },
-    {
-      id: 'lec-sch-bio-1',
-      courseId: 'crs-sch-bio',
-      lectureNumber: 1,
-      title: 'Mitosis, Meiosis & Photosynthesis Overview',
-      description: 'Cell division stages, chlorophyll light reactions, and ATP energy flow.',
-      scheduledDate: '2026-11-16',
-      isCompletedByTeacher: true,
-      completedAt: '2026-11-16T09:45:00Z',
-      completedByTeacherId: 'tch-sch-emon',
-    },
-    {
-      id: 'lec-sch-math-1',
-      courseId: 'crs-sch-math',
-      lectureNumber: 1,
-      title: 'Trigonometric Ratios, Identities & Distance-Height',
-      description: 'Solving elevation/depression angle problems and proving trigonometric identities.',
-      scheduledDate: '2026-11-15',
-      isCompletedByTeacher: true,
-      completedAt: '2026-11-15T11:30:00Z',
-      completedByTeacherId: 'tch-sch-emon',
-    },
-    {
-      id: 'lec-sch-acc-1',
-      courseId: 'crs-sch-acc',
-      lectureNumber: 1,
-      title: 'Double-Entry Bookkeeping, Journal & Ledger Posting',
-      description: 'Debit/credit classification rules and preparing balanced trial balances.',
-      scheduledDate: '2026-11-19',
-      isCompletedByTeacher: true,
-      completedAt: '2026-11-19T12:15:00Z',
-      completedByTeacherId: 'tch-sch-salma',
-    },
-    {
-      id: 'lec-sch-eng-1',
-      courseId: 'crs-sch-eng',
-      lectureNumber: 1,
-      title: 'Subject-Verb Agreement, Clauses & Transformation',
-      description: 'Simple, complex, and compound sentence transformations and grammar drills.',
-      scheduledDate: '2026-11-21',
-      isCompletedByTeacher: true,
-      completedAt: '2026-11-21T10:20:00Z',
-      completedByTeacherId: 'tch-sch-mahbub',
-    },
   ],
 
-  lectureNotes: [
-    // University Notes
-    {
-      id: 'note-1',
-      lectureId: 'lec-cn-1',
-      courseId: 'crs-cn-a',
-      title: 'OSI vs TCP-IP Reference Deck',
-      fileName: 'CN_L1_OSI_TCPIP_Slides.pdf',
-      fileType: 'PDF',
-      fileSizeLabel: '2.4 MB',
-      uploadedByTeacherId: 'tch-shah',
-      uploadedAt: '2026-11-10T09:00:00Z',
-      accessScope: 'enrolled_and_assigned_only',
-    },
-    {
-      id: 'note-2',
-      lectureId: 'lec-cn-1',
-      courseId: 'crs-cn-a',
-      title: 'Packet Encapsulation Cheat Sheet',
-      fileName: 'CN_L1_Encapsulation_Summary.pdf',
-      fileType: 'PDF',
-      fileSizeLabel: '840 KB',
-      uploadedByTeacherId: 'tch-shah',
-      uploadedAt: '2026-11-10T09:15:00Z',
-      accessScope: 'enrolled_and_assigned_only',
-    },
-    {
-      id: 'note-3',
-      lectureId: 'lec-cn-2',
-      courseId: 'crs-cn-a',
-      title: 'Subnetting & NAT Lab Workbook',
-      fileName: 'CN_L2_Subnetting_NAT.pdf',
-      fileType: 'PDF',
-      fileSizeLabel: '3.1 MB',
-      uploadedByTeacherId: 'tch-shah',
-      uploadedAt: '2026-11-17T08:45:00Z',
-      accessScope: 'enrolled_and_assigned_only',
-    },
-    {
-      id: 'note-4',
-      lectureId: 'lec-java-1',
-      courseId: 'crs-java',
-      title: 'Java Polymorphism Code Patterns',
-      fileName: 'Java_L1_Polymorphism.pdf',
-      fileType: 'PDF',
-      fileSizeLabel: '1.7 MB',
-      uploadedByTeacherId: 'tch-shah',
-      uploadedAt: '2026-11-12T08:00:00Z',
-      accessScope: 'enrolled_and_assigned_only',
-    },
-    {
-      id: 'note-5',
-      lectureId: 'lec-ca-1',
-      courseId: 'crs-ca',
-      title: '5-Stage Pipeline Diagram Notes',
-      fileName: 'CA_L1_Pipelining.pdf',
-      fileType: 'PDF',
-      fileSizeLabel: '1.9 MB',
-      uploadedByTeacherId: 'tch-mizanur',
-      uploadedAt: '2026-11-25T13:00:00Z',
-      accessScope: 'enrolled_and_assigned_only',
-    },
-
-    // College Notes
-    {
-      id: 'note-col-1',
-      lectureId: 'lec-col-ict-1',
-      courseId: 'crs-col-ict',
-      title: 'HSC ICT Chapter 3 — Logic Gates & Truth Tables',
-      fileName: 'HSC_ICT_Ch3_LogicGates.pdf',
-      fileType: 'PDF',
-      fileSizeLabel: '1.8 MB',
-      uploadedByTeacherId: 'tch-col-nasrin',
-      uploadedAt: '2026-11-11T09:00:00Z',
-      accessScope: 'enrolled_and_assigned_only',
-    },
-    {
-      id: 'note-col-1b',
-      lectureId: 'lec-col-phy-1',
-      courseId: 'crs-col-phy',
-      title: 'HSC Physics — Circular Motion & Gravitation Notes',
-      fileName: 'HSC_Physics_Circular_Gravitation.pdf',
-      fileType: 'PDF',
-      fileSizeLabel: '2.1 MB',
-      uploadedByTeacherId: 'tch-col-nasrin',
-      uploadedAt: '2026-11-13T09:15:00Z',
-      accessScope: 'enrolled_and_assigned_only',
-    },
-    {
-      id: 'note-col-2',
-      lectureId: 'lec-col-chem-1',
-      courseId: 'crs-col-chem',
-      title: 'HSC Organic Chemistry Reaction Roadmap',
-      fileName: 'HSC_Chem_Organic_Roadmap.pdf',
-      fileType: 'PDF',
-      fileSizeLabel: '2.2 MB',
-      uploadedByTeacherId: 'tch-col-nasrin',
-      uploadedAt: '2026-11-16T09:30:00Z',
-      accessScope: 'enrolled_and_assigned_only',
-    },
-    {
-      id: 'note-col-2b',
-      lectureId: 'lec-col-hmath-1',
-      courseId: 'crs-col-hmath',
-      title: 'HSC Higher Math — Differentiation Formula Sheet',
-      fileName: 'HSC_HigherMath_Differentiation.pdf',
-      fileType: 'PDF',
-      fileSizeLabel: '1.6 MB',
-      uploadedByTeacherId: 'tch-col-nasrin',
-      uploadedAt: '2026-11-20T09:00:00Z',
-      accessScope: 'enrolled_and_assigned_only',
-    },
-    {
-      id: 'note-col-3',
-      lectureId: 'lec-col-fin-1',
-      courseId: 'crs-col-fin',
-      title: 'HSC Finance — Time Value of Money Formulas',
-      fileName: 'HSC_Finance_TVM_Notes.pdf',
-      fileType: 'PDF',
-      fileSizeLabel: '1.2 MB',
-      uploadedByTeacherId: 'tch-col-habib',
-      uploadedAt: '2026-11-18T08:45:00Z',
-      accessScope: 'enrolled_and_assigned_only',
-    },
-
-    // School Notes (Uploaded by Abdul Ahad Emon & Co-Teachers)
-    {
-      id: 'note-sch-1',
-      lectureId: 'lec-sch-phy-1',
-      courseId: 'crs-sch-phy',
-      title: 'SSC Physics Chapter 3 — Force & Momentum Formulas',
-      fileName: 'SSC_Physics_Ch3_Force.pdf',
-      fileType: 'PDF',
-      fileSizeLabel: '1.3 MB',
-      uploadedByTeacherId: 'tch-sch-emon',
-      uploadedAt: '2026-11-09T08:30:00Z',
-      accessScope: 'enrolled_and_assigned_only',
-    },
-    {
-      id: 'note-sch-1b',
-      lectureId: 'lec-sch-chem-1',
-      courseId: 'crs-sch-chem',
-      title: 'SSC Chemistry — Periodic Table & Chemical Bonds',
-      fileName: 'SSC_Chemistry_Bonding.pdf',
-      fileType: 'PDF',
-      fileSizeLabel: '1.4 MB',
-      uploadedByTeacherId: 'tch-sch-emon',
-      uploadedAt: '2026-11-13T09:00:00Z',
-      accessScope: 'enrolled_and_assigned_only',
-    },
-    {
-      id: 'note-sch-1c',
-      lectureId: 'lec-sch-bio-1',
-      courseId: 'crs-sch-bio',
-      title: 'SSC Biology — Cell Division & Bioenergetics Guide',
-      fileName: 'SSC_Biology_Cell_Bioenergetics.pdf',
-      fileType: 'PDF',
-      fileSizeLabel: '1.6 MB',
-      uploadedByTeacherId: 'tch-sch-emon',
-      uploadedAt: '2026-11-16T08:45:00Z',
-      accessScope: 'enrolled_and_assigned_only',
-    },
-    {
-      id: 'note-sch-2',
-      lectureId: 'lec-sch-math-1',
-      courseId: 'crs-sch-math',
-      title: 'SSC Trigonometry & Height-Distance Worked Solutions',
-      fileName: 'SSC_Math_Trigonometry.pdf',
-      fileType: 'PDF',
-      fileSizeLabel: '1.5 MB',
-      uploadedByTeacherId: 'tch-sch-emon',
-      uploadedAt: '2026-11-15T09:00:00Z',
-      accessScope: 'enrolled_and_assigned_only',
-    },
-    {
-      id: 'note-sch-3',
-      lectureId: 'lec-sch-acc-1',
-      courseId: 'crs-sch-acc',
-      title: 'SSC Accounting — Golden Rules & Ledger Format',
-      fileName: 'SSC_Accounting_Ledger.pdf',
-      fileType: 'PDF',
-      fileSizeLabel: '980 KB',
-      uploadedByTeacherId: 'tch-sch-salma',
-      uploadedAt: '2026-11-19T09:30:00Z',
-      accessScope: 'enrolled_and_assigned_only',
-    },
-  ],
-
-  attendance: [
-    // University Attendance
-    { id: 'att-1', lectureId: 'lec-cn-1', courseId: 'crs-cn-a', studentId: 'stu-reehan', status: 'present', markedByTeacherId: 'tch-shah', markedAt: '2026-11-10T10:05:00Z' },
-    { id: 'att-2', lectureId: 'lec-cn-1', courseId: 'crs-cn-a', studentId: 'stu-nusrat', status: 'present', markedByTeacherId: 'tch-shah', markedAt: '2026-11-10T10:05:00Z' },
-    { id: 'att-3', lectureId: 'lec-cn-1', courseId: 'crs-cn-a', studentId: 'stu-samiul', status: 'late', markedByTeacherId: 'tch-shah', markedAt: '2026-11-10T10:15:00Z' },
-    { id: 'att-4', lectureId: 'lec-cn-1', courseId: 'crs-cn-a', studentId: 'stu-tasnim', status: 'present', markedByTeacherId: 'tch-shah', markedAt: '2026-11-10T10:05:00Z' },
-    { id: 'att-5', lectureId: 'lec-cn-1', courseId: 'crs-cn-a', studentId: 'stu-mahmudul', status: 'absent', markedByTeacherId: 'tch-shah', markedAt: '2026-11-10T10:05:00Z' },
-    { id: 'att-6', lectureId: 'lec-cn-2', courseId: 'crs-cn-a', studentId: 'stu-reehan', status: 'present', markedByTeacherId: 'tch-shah', markedAt: '2026-11-17T10:03:00Z' },
-
-    // College Attendance
-    { id: 'att-col-1', lectureId: 'lec-col-ict-1', courseId: 'crs-col-ict', studentId: 'stu-col-ayesha', status: 'present', markedByTeacherId: 'tch-col-nasrin', markedAt: '2026-11-11T10:10:00Z' },
-    { id: 'att-col-2', lectureId: 'lec-col-ict-1', courseId: 'crs-col-ict', studentId: 'stu-col-shakil', status: 'present', markedByTeacherId: 'tch-col-nasrin', markedAt: '2026-11-11T10:10:00Z' },
-    { id: 'att-col-3', lectureId: 'lec-col-ict-1', courseId: 'crs-col-ict', studentId: 'stu-col-raisa', status: 'late', markedByTeacherId: 'tch-col-nasrin', markedAt: '2026-11-11T10:18:00Z' },
-    { id: 'att-col-4', lectureId: 'lec-col-chem-1', courseId: 'crs-col-chem', studentId: 'stu-col-ayesha', status: 'present', markedByTeacherId: 'tch-col-nasrin', markedAt: '2026-11-16T11:05:00Z' },
-    { id: 'att-col-5', lectureId: 'lec-col-phy-1', courseId: 'crs-col-phy', studentId: 'stu-col-shakil', status: 'present', markedByTeacherId: 'tch-col-kamrul', markedAt: '2026-11-13T10:05:00Z' },
-
-    // School Attendance (Marked by Abdul Ahad Emon & Co-Teachers)
-    { id: 'att-sch-1', lectureId: 'lec-sch-phy-1', courseId: 'crs-sch-phy', studentId: 'stu-sch-rafi', status: 'present', markedByTeacherId: 'tch-sch-emon', markedAt: '2026-11-09T09:05:00Z' },
-    { id: 'att-sch-2', lectureId: 'lec-sch-phy-1', courseId: 'crs-sch-phy', studentId: 'stu-sch-mim', status: 'present', markedByTeacherId: 'tch-sch-emon', markedAt: '2026-11-09T09:05:00Z' },
-    { id: 'att-sch-3', lectureId: 'lec-sch-phy-1', courseId: 'crs-sch-phy', studentId: 'stu-sch-nafis', status: 'late', markedByTeacherId: 'tch-sch-emon', markedAt: '2026-11-09T09:14:00Z' },
-    { id: 'att-sch-4', lectureId: 'lec-sch-math-1', courseId: 'crs-sch-math', studentId: 'stu-sch-rafi', status: 'present', markedByTeacherId: 'tch-sch-emon', markedAt: '2026-11-15T10:35:00Z' },
-    { id: 'att-sch-5', lectureId: 'lec-sch-chem-1', courseId: 'crs-sch-chem', studentId: 'stu-sch-mim', status: 'present', markedByTeacherId: 'tch-sch-anwar', markedAt: '2026-11-13T11:05:00Z' },
-  ],
-
-  exams: [
-    // University Exam
-    {
-      id: 'ex-cn-1',
-      courseId: 'crs-cn-a',
-      lectureId: 'lec-cn-1',
-      title: 'Quiz 1: OSI Layers, Subnetting & Protocol Basics',
-      description: 'Assesses layered networking concepts, IPv4 addressing, and short-answer reasoning.',
-      totalMarks: 20,
-      durationMinutes: 25,
-      retakeAllowed: true,
-      retakeDurationMinutes: 20,
-      passingScorePercent: 50,
-      availableFrom: '2026-11-12T08:00:00Z',
-      availableUntil: '2026-12-30T23:59:00Z',
-      discloseAnswersAfterSubmit: true,
-      discloseExplanationsAfterSubmit: true,
-      createdByTeacherId: 'tch-shah',
-    },
-
-    // College Exams
-    {
-      id: 'ex-col-ict-1',
-      courseId: 'crs-col-ict',
-      lectureId: 'lec-col-ict-1',
-      title: 'HSC ICT Assessment 1: Number Systems & Logic Gates',
-      description: 'Covers binary/hexadecimal conversions, Boolean laws, and universal gate equivalence.',
-      totalMarks: 20,
-      durationMinutes: 25,
-      retakeAllowed: true,
-      retakeDurationMinutes: 20,
-      passingScorePercent: 40,
-      availableFrom: '2026-11-12T08:00:00Z',
-      availableUntil: '2026-12-30T23:59:00Z',
-      discloseAnswersAfterSubmit: true,
-      discloseExplanationsAfterSubmit: true,
-      createdByTeacherId: 'tch-col-nasrin',
-    },
-    {
-      id: 'ex-col-phy-1',
-      courseId: 'crs-col-phy',
-      lectureId: 'lec-col-phy-1',
-      title: 'HSC Physics Quiz 1: Circular Motion & Gravitation',
-      description: 'Tests centripetal force and orbital motion.',
-      totalMarks: 20,
-      durationMinutes: 20,
-      retakeAllowed: true,
-      retakeDurationMinutes: 15,
-      passingScorePercent: 40,
-      availableFrom: '2026-11-14T08:00:00Z',
-      availableUntil: '2026-12-30T23:59:00Z',
-      discloseAnswersAfterSubmit: true,
-      discloseExplanationsAfterSubmit: true,
-      createdByTeacherId: 'tch-col-kamrul',
-    },
-
-    // School Exams
-    {
-      id: 'ex-sch-phy-1',
-      courseId: 'crs-sch-phy',
-      lectureId: 'lec-sch-phy-1',
-      title: 'SSC Physics Class Test 1: Force, Motion & Momentum',
-      description: 'Tests linear motion equations, Newton laws, and conservation of momentum.',
-      totalMarks: 20,
-      durationMinutes: 25,
-      retakeAllowed: true,
-      retakeDurationMinutes: 20,
-      passingScorePercent: 40,
-      availableFrom: '2026-11-10T08:00:00Z',
-      availableUntil: '2026-12-30T23:59:00Z',
-      discloseAnswersAfterSubmit: true,
-      discloseExplanationsAfterSubmit: true,
-      createdByTeacherId: 'tch-sch-emon',
-    },
-    {
-      id: 'ex-sch-chem-1',
-      courseId: 'crs-sch-chem',
-      lectureId: 'lec-sch-chem-1',
-      title: 'SSC Chemistry Quiz 1: Periodic Table & Bonding',
-      description: 'Tests valency, ionic bonds, and covalent bonds.',
-      totalMarks: 20,
-      durationMinutes: 20,
-      retakeAllowed: true,
-      retakeDurationMinutes: 15,
-      passingScorePercent: 40,
-      availableFrom: '2026-11-14T08:00:00Z',
-      availableUntil: '2026-12-30T23:59:00Z',
-      discloseAnswersAfterSubmit: true,
-      discloseExplanationsAfterSubmit: true,
-      createdByTeacherId: 'tch-sch-anwar',
-    },
-  ],
-
-  questions: [
-    // University Exam Questions
-    {
-      id: 'q-cn-1',
-      examId: 'ex-cn-1',
-      order: 1,
-      type: 'mcq',
-      prompt: 'Which OSI layer is primarily responsible for logical IP routing across networks?',
-      marks: 5,
-      options: [
-        { id: 'opt-a', label: 'A', text: 'Data Link Layer (Layer 2)' },
-        { id: 'opt-b', label: 'B', text: 'Network Layer (Layer 3)' },
-        { id: 'opt-c', label: 'C', text: 'Transport Layer (Layer 4)' },
-        { id: 'opt-d', label: 'D', text: 'Session Layer (Layer 5)' },
-      ],
-      correctOptionId: 'opt-b',
-      explanation: 'Layer 3 (Network Layer) handles logical addressing (IP) and packet routing between networks.',
-    },
-    {
-      id: 'q-cn-2',
-      examId: 'ex-cn-1',
-      order: 2,
-      type: 'tf',
-      prompt: 'A /26 IPv4 subnet mask provides 254 usable host addresses.',
-      marks: 5,
-      correctBoolean: false,
-      explanation: 'A /26 mask leaves 6 host bits (2^6 - 2 = 62 usable hosts), whereas /24 provides 254 usable hosts.',
-    },
-    {
-      id: 'q-cn-3',
-      examId: 'ex-cn-1',
-      order: 3,
-      type: 'short',
-      prompt: 'Name the three-way handshake acronym used by TCP to establish a connection.',
-      marks: 5,
-      acceptedShortAnswers: ['SYN, SYN-ACK, ACK', 'SYN SYN-ACK ACK', '3-way handshake'],
-      explanation: 'TCP uses SYN -> SYN-ACK -> ACK to synchronize sequence numbers.',
-    },
-    {
-      id: 'q-cn-4',
-      examId: 'ex-cn-1',
-      order: 4,
-      type: 'long',
-      prompt: 'Explain how NAT enables multiple private hosts in a LAN to share a single public IPv4 address.',
-      marks: 5,
-      requiresTeacherReview: true,
-      explanation: 'NAT/PAT translates internal private IP + source port mappings into a public IP with distinct port entries in a translation table.',
-    },
-
-    // College Exam Questions
-    {
-      id: 'q-col-1',
-      examId: 'ex-col-ict-1',
-      order: 1,
-      type: 'mcq',
-      prompt: 'Which gate produces a LOW (0) output only when all inputs are HIGH (1)?',
-      marks: 5,
-      options: [
-        { id: 'opt-a', label: 'A', text: 'OR Gate' },
-        { id: 'opt-b', label: 'B', text: 'NAND Gate' },
-        { id: 'opt-c', label: 'C', text: 'XOR Gate' },
-        { id: 'opt-d', label: 'D', text: 'BUFFER Gate' },
-      ],
-      correctOptionId: 'opt-b',
-      explanation: 'A NAND gate is the negation of AND, outputting 0 only when all inputs are 1.',
-    },
-    {
-      id: 'q-col-2',
-      examId: 'ex-col-ict-1',
-      order: 2,
-      type: 'tf',
-      prompt: 'Hexadecimal digit F is equivalent to decimal 15.',
-      marks: 5,
-      correctBoolean: true,
-      explanation: 'In base-16 numbering, A=10, B=11, C=12, D=13, E=14, and F=15.',
-    },
-    {
-      id: 'q-col-3',
-      examId: 'ex-col-ict-1',
-      order: 3,
-      type: 'short',
-      prompt: 'What is the binary equivalent of decimal 10?',
-      marks: 5,
-      acceptedShortAnswers: ['1010', '00001010'],
-      explanation: '8 + 2 = 10, which is 1010 in binary.',
-    },
-    {
-      id: 'q-col-4',
-      examId: 'ex-col-ict-1',
-      order: 4,
-      type: 'long',
-      prompt: 'State De Morgan’s two theorems and show how they simplify Boolean expressions.',
-      marks: 5,
-      requiresTeacherReview: true,
-      explanation: '(A+B)\' = A\'B\' and (AB)\' = A\' + B\', allowing complement conversion between OR and AND forms.',
-    },
-
-    // School Exam Questions
-    {
-      id: 'q-sch-1',
-      examId: 'ex-sch-phy-1',
-      order: 1,
-      type: 'mcq',
-      prompt: 'What is the SI unit of force?',
-      marks: 5,
-      options: [
-        { id: 'opt-a', label: 'A', text: 'Joule (J)' },
-        { id: 'opt-b', label: 'B', text: 'Newton (N)' },
-        { id: 'opt-c', label: 'C', text: 'Watt (W)' },
-        { id: 'opt-d', label: 'D', text: 'Pascal (Pa)' },
-      ],
-      correctOptionId: 'opt-b',
-      explanation: 'Force is measured in Newtons (1 N = 1 kg·m/s²).',
-    },
-    {
-      id: 'q-sch-2',
-      examId: 'ex-sch-phy-1',
-      order: 2,
-      type: 'tf',
-      prompt: 'In an isolated system with no external net force, total linear momentum remains constant.',
-      marks: 5,
-      correctBoolean: true,
-      explanation: 'By the law of conservation of momentum, total momentum before and after collision is equal when net external force is zero.',
-    },
-    {
-      id: 'q-sch-3',
-      examId: 'ex-sch-phy-1',
-      order: 3,
-      type: 'short',
-      prompt: 'Write the formula for Newton’s second law relating force (F), mass (m), and acceleration (a).',
-      marks: 5,
-      acceptedShortAnswers: ['F = ma', 'F=ma', 'm*a'],
-      explanation: 'Net force equals mass multiplied by acceleration (F = ma).',
-    },
-    {
-      id: 'q-sch-4',
-      examId: 'ex-sch-phy-1',
-      order: 4,
-      type: 'long',
-      prompt: 'Explain the difference between static friction and kinetic friction with an everyday example.',
-      marks: 5,
-      requiresTeacherReview: true,
-      explanation: 'Static friction resists starting motion; kinetic friction resists sliding.',
-    },
-  ],
-
-  attempts: [
-    // University Attempt
-    {
-      id: 'att-ex-1',
-      examId: 'ex-cn-1',
-      courseId: 'crs-cn-a',
-      studentId: 'stu-reehan',
-      attemptType: 'original',
-      startedAt: '2026-11-13T10:00:00Z',
-      serverSubmittedAt: '2026-11-13T10:18:00Z',
-      serverElapsedSeconds: 1080,
-      timedOut: false,
-      earnedMarks: 15,
-      availableMarks: 20,
-      gradingStatus: 'pending_teacher_review',
-      answers: [
-        { questionId: 'q-cn-1', selectedOptionId: 'opt-b', flaggedForReview: false, wasSkipped: false, awardedMarks: 5, isCorrect: true },
-        { questionId: 'q-cn-2', booleanAnswer: false, flaggedForReview: false, wasSkipped: false, awardedMarks: 5, isCorrect: true },
-        { questionId: 'q-cn-3', textAnswer: 'SYN, SYN-ACK, ACK', flaggedForReview: false, wasSkipped: false, awardedMarks: 5, isCorrect: true },
-        { questionId: 'q-cn-4', textAnswer: 'NAT maps private IPs and ports to a public IP table.', flaggedForReview: false, wasSkipped: false },
-      ],
-    },
-
-    // College Attempts
-    {
-      id: 'att-col-ex-1',
-      examId: 'ex-col-ict-1',
-      courseId: 'crs-col-ict',
-      studentId: 'stu-col-ayesha',
-      attemptType: 'original',
-      startedAt: '2026-11-14T11:00:00Z',
-      serverSubmittedAt: '2026-11-14T11:16:00Z',
-      serverElapsedSeconds: 960,
-      timedOut: false,
-      earnedMarks: 15,
-      availableMarks: 20,
-      gradingStatus: 'pending_teacher_review',
-      answers: [
-        { questionId: 'q-col-1', selectedOptionId: 'opt-b', flaggedForReview: false, wasSkipped: false, awardedMarks: 5, isCorrect: true },
-        { questionId: 'q-col-2', booleanAnswer: true, flaggedForReview: false, wasSkipped: false, awardedMarks: 5, isCorrect: true },
-        { questionId: 'q-col-3', textAnswer: '1010', flaggedForReview: false, wasSkipped: false, awardedMarks: 5, isCorrect: true },
-        { questionId: 'q-col-4', textAnswer: 'De Morgan laws invert expressions and flip AND/OR operators.', flaggedForReview: false, wasSkipped: false },
-      ],
-    },
-    {
-      id: 'att-col-phy-1',
-      examId: 'ex-col-phy-1',
-      courseId: 'crs-col-phy',
-      studentId: 'stu-col-shakil',
-      attemptType: 'original',
-      startedAt: '2026-11-15T10:00:00Z',
-      serverSubmittedAt: '2026-11-15T10:14:00Z',
-      serverElapsedSeconds: 840,
-      timedOut: false,
-      earnedMarks: 18,
-      availableMarks: 20,
-      gradingStatus: 'auto_graded',
-      answers: [],
-    },
-
-    // School Attempts
-    {
-      id: 'att-sch-ex-1',
-      examId: 'ex-sch-phy-1',
-      courseId: 'crs-sch-phy',
-      studentId: 'stu-sch-rafi',
-      attemptType: 'original',
-      startedAt: '2026-11-11T09:30:00Z',
-      serverSubmittedAt: '2026-11-11T09:47:00Z',
-      serverElapsedSeconds: 1020,
-      timedOut: false,
-      earnedMarks: 15,
-      availableMarks: 20,
-      gradingStatus: 'pending_teacher_review',
-      answers: [
-        { questionId: 'q-sch-1', selectedOptionId: 'opt-b', flaggedForReview: false, wasSkipped: false, awardedMarks: 5, isCorrect: true },
-        { questionId: 'q-sch-2', booleanAnswer: true, flaggedForReview: false, wasSkipped: false, awardedMarks: 5, isCorrect: true },
-        { questionId: 'q-sch-3', textAnswer: 'F = ma', flaggedForReview: false, wasSkipped: false, awardedMarks: 5, isCorrect: true },
-        { questionId: 'q-sch-4', textAnswer: 'Static friction resists starting motion; kinetic friction resists sliding.', flaggedForReview: false, wasSkipped: false },
-      ],
-    },
-    {
-      id: 'att-sch-chem-1',
-      examId: 'ex-sch-chem-1',
-      courseId: 'crs-sch-chem',
-      studentId: 'stu-sch-mim',
-      attemptType: 'original',
-      startedAt: '2026-11-15T09:00:00Z',
-      serverSubmittedAt: '2026-11-15T09:15:00Z',
-      serverElapsedSeconds: 900,
-      timedOut: false,
-      earnedMarks: 16,
-      availableMarks: 20,
-      gradingStatus: 'auto_graded',
-      answers: [],
-    },
-  ],
-
-  previousQuestions: [
-    {
-      id: 'pq-1',
-      title: 'CSE-341 Computer Networking Midterm (Fall 2025)',
-      courseId: 'crs-cn-a',
-      courseCode: 'CSE-341',
-      courseTitle: 'Computer Networking',
-      teacherId: 'tch-shah',
-      teacherName: 'Shah Naohaj Khan',
-      examYear: 2025,
-      termLabel: 'Fall 2025',
-      examCategory: 'Midterm',
-      fileName: 'CSE341_Midterm_Fall2025.pdf',
-      fileSizeLabel: '1.1 MB',
-      uploadedAt: '2026-09-10T10:00:00Z',
-      accessScope: 'enrolled_and_department_only',
-    },
-    {
-      id: 'pq-col-1',
-      title: 'HSC ICT Model Test — Logic Gates & C Loops (2025)',
-      courseId: 'crs-col-ict',
-      courseCode: 'HSC-ICT',
-      courseTitle: 'Information & Communication Technology',
-      teacherId: 'tch-col-nasrin',
-      teacherName: 'Prof. Nasrin Akter',
-      examYear: 2025,
-      termLabel: 'HSC 2025',
-      examCategory: 'Midterm',
-      fileName: 'HSC_ICT_ModelTest_2025.pdf',
-      fileSizeLabel: '950 KB',
-      uploadedAt: '2026-09-12T10:00:00Z',
-      accessScope: 'enrolled_and_department_only',
-    },
-    {
-      id: 'pq-sch-1',
-      title: 'SSC Physics Half-Yearly Question Paper (2025)',
-      courseId: 'crs-sch-phy',
-      courseCode: 'SSC-PHY',
-      courseTitle: 'Physics (Motion, Force, Work & Optics)',
-      teacherId: 'tch-sch-emon',
-      teacherName: 'Abdul Ahad Emon',
-      examYear: 2025,
-      termLabel: 'SSC 2025',
-      examCategory: 'Midterm',
-      fileName: 'SSC_Physics_HalfYearly_2025.pdf',
-      fileSizeLabel: '890 KB',
-      uploadedAt: '2026-09-14T10:00:00Z',
-      accessScope: 'enrolled_and_department_only',
-    },
-  ],
-
-  achievements: [
-    {
-      id: 'ach-first-attempt',
-      roleScope: 'student',
-      title: 'First-Attempt Scholar',
-      description: 'Completes an assessment on the initial attempt with strong accuracy.',
-      criteriaLabel: 'Original attempt submitted',
-      tier: 'gold',
-      unlockedByProfileIds: ['stu-reehan', 'stu-col-ayesha', 'stu-sch-rafi'],
-    },
-    {
-      id: 'ach-consistent-attendance',
-      roleScope: 'student',
-      title: 'Steady Presence',
-      description: 'Maintains consistent attendance across scheduled lectures.',
-      criteriaLabel: '85%+ weighted attendance',
-      tier: 'silver',
-      unlockedByProfileIds: ['stu-reehan', 'stu-col-ayesha', 'stu-sch-rafi'],
-    },
-    {
-      id: 'ach-curriculum-pacer',
-      roleScope: 'teacher',
-      title: 'Curriculum Pacer',
-      description: 'Marks scheduled lectures as delivered to track syllabus progress.',
-      criteriaLabel: 'Delivered lectures tracked',
-      tier: 'gold',
-      unlockedByProfileIds: ['tch-shah', 'tch-col-nasrin', 'tch-sch-emon'],
-    },
-  ],
+  lectureNotes: [],
+  exams: [],
+  attempts: [],
+  attendance: [],
 };
+
+function expandDatabaseWithClasses(baseDb: MockDatabase): MockDatabase {
+  const specs = buildCurriculumSpecs();
+  const profiles: Profile[] = [...baseDb.profiles];
+  const courses: Course[] = [...baseDb.courses];
+  const teacherCourses: TeacherCourse[] = [...baseDb.teacherCourses];
+  const studentCourses: StudentCourse[] = [...baseDb.studentCourses];
+  const lectures: Lecture[] = [...baseDb.lectures];
+  const lectureNotes: LectureNote[] = [...baseDb.lectureNotes];
+  const exams: Exam[] = [...baseDb.exams];
+  const attempts: Attempt[] = [...baseDb.attempts];
+  const attendance: AttendanceRecord[] = [...baseDb.attendance];
+
+  const existingProfileIds = new Set(profiles.map((p) => p.id));
+  const existingCourseIds = new Set(courses.map((c) => c.id));
+  const sections = ['Section A', 'Section B', 'Section C', 'Section D'];
+
+  specs.forEach((spec, specIndex) => {
+    const isSchool = spec.tier === '1';
+    const departmentLabel = isSchool
+      ? `School — ${spec.stream} (Class ${spec.classNumber})`
+      : `College — ${spec.stream} (Class ${spec.classNumber})`;
+    const termLabel = isSchool
+      ? `SSC Class ${spec.classNumber}`
+      : `HSC Class ${spec.classNumber}`;
+    const mappedYear = (
+      isSchool
+        ? Math.min(4, Math.max(1, ((spec.classNumber - 1) % 4) + 1))
+        : spec.classNumber - 10
+    ) as 1 | 2 | 3 | 4;
+    const mappedSemester = ((spec.classNumber % 2) + 1) as 1 | 2;
+
+    sections.forEach((sectionName, secIdx) => {
+      const globalIdx = specIndex * sections.length + secIdx;
+      const firstName =
+        TEACHER_FIRST_NAMES[globalIdx % TEACHER_FIRST_NAMES.length].trim();
+      const lastName =
+        TEACHER_LAST_NAMES[(globalIdx * 3 + secIdx) % TEACHER_LAST_NAMES.length];
+      const teacherId = `tch-gen-${spec.tier}-${spec.classNumber}-${spec.code}-${secIdx + 1}`;
+      const groupCode = String((globalIdx % 90) + 10);
+      const serialCode = String(1000 + (globalIdx % 8999));
+      const institutionalId = `${spec.tier}00L${groupCode}${serialCode}`;
+
+      let teacherProfile = profiles.find((p) => p.id === teacherId);
+      if (!teacherProfile && !existingProfileIds.has(teacherId)) {
+        teacherProfile = {
+          id: teacherId,
+          institutionalId,
+          fullName: `${firstName} ${lastName}`,
+          initials: `${firstName[0]}${lastName[0]}`,
+          role: 'teacher',
+          department: departmentLabel,
+          email: `${firstName.toLowerCase()}.${lastName.toLowerCase()}.${globalIdx + 1}@medhatrack.edu`,
+        };
+        profiles.push(teacherProfile);
+        existingProfileIds.add(teacherId);
+      }
+
+      const courseId = `crs-gen-${spec.tier}-${spec.classNumber}-${spec.code}-${secIdx + 1}`;
+      if (!existingCourseIds.has(courseId)) {
+        courses.push({
+          id: courseId,
+          code: spec.code,
+          title: spec.title,
+          section: sectionName,
+          department: departmentLabel,
+          catalogYear: mappedYear,
+          catalogSemester: mappedSemester,
+          offeringTerm: termLabel,
+          difficultyWeight: 1.0,
+        });
+        existingCourseIds.add(courseId);
+      }
+
+      if (teacherProfile) {
+        teacherCourses.push({
+          id: `tc-gen-${courseId}-${teacherProfile.id}`,
+          teacherId: teacherProfile.id,
+          courseId,
+          isLead: secIdx === 0,
+        });
+      }
+
+      const lec1Id = `lec-${courseId}-1`;
+      lectures.push({
+        id: lec1Id,
+        courseId,
+        lectureNumber: 1,
+        title: `${spec.title} — Core Concepts & Foundations`,
+        description: `Foundational topic delivery for ${sectionName} in ${termLabel}.`,
+        scheduledDate: '2026-11-15',
+        isCompletedByTeacher: true,
+        completedAt: '2026-11-15T10:00:00Z',
+        completedByTeacherId: teacherProfile?.id,
+      });
+
+      lectureNotes.push({
+        id: `note-${courseId}-1`,
+        lectureId: lec1Id,
+        courseId,
+        title: `${spec.code} Lecture 1 Notes`,
+        content: `Core concepts and worked examples for ${spec.title} (${sectionName}).`,
+      });
+
+      const examId = `exm-${courseId}-1`;
+      exams.push({
+        id: examId,
+        courseId,
+        lectureId: lec1Id,
+        title: `${spec.code} Checkpoint Assessment`,
+        totalMarks: 20,
+        durationMinutes: 15,
+      });
+
+      const baseScorePattern = [96, 88, 88, 76];
+      for (let sIdx = 0; sIdx < 4; sIdx++) {
+        const sFirst =
+          STUDENT_FIRST_NAMES[
+            (globalIdx * 4 + sIdx) % STUDENT_FIRST_NAMES.length
+          ];
+        const sLast =
+          TEACHER_LAST_NAMES[(globalIdx + sIdx) % TEACHER_LAST_NAMES.length];
+        const studentId = `stu-gen-${spec.tier}-${spec.classNumber}-${spec.code}-${secIdx + 1}-${sIdx + 1}`;
+        const studentInstId = `${String(2025 + (globalIdx % 2))}L${spec.tier}${String(1000000 + ((globalIdx * 13 + sIdx) % 8999999))}`;
+
+        if (!existingProfileIds.has(studentId)) {
+          profiles.push({
+            id: studentId,
+            institutionalId: studentInstId,
+            fullName: `${sFirst} ${sLast}`,
+            initials: `${sFirst[0]}${sLast[0]}`,
+            role: 'student',
+            department: departmentLabel,
+            email: `${sFirst.toLowerCase()}.${sLast.toLowerCase()}.${globalIdx}.${sIdx}@student.medhatrack.edu`,
+            academicYear: mappedYear,
+            academicSemester: mappedSemester,
+          });
+          existingProfileIds.add(studentId);
+        }
+
+        studentCourses.push({
+          id: `sc-${courseId}-${studentId}`,
+          studentId,
+          courseId,
+          enrolledAt: '2026-09-01T08:00:00Z',
+          enrolledTerm: termLabel,
+          enrollmentType: 'regular',
+        });
+
+        attendance.push({
+          id: `attnd-${lec1Id}-${studentId}`,
+          lectureId: lec1Id,
+          courseId,
+          studentId,
+          status: sIdx === 3 ? 'late' : 'present',
+        });
+
+        const score =
+          baseScorePattern[(sIdx + secIdx) % baseScorePattern.length] -
+          (sIdx === 3 ? globalIdx % 7 : 0);
+
+        attempts.push({
+          id: `att-${examId}-${studentId}`,
+          examId,
+          courseId,
+          studentId,
+          attemptType: 'original',
+          scorePercent: Math.max(45, Math.min(100, score)),
+          submittedAt: '2026-11-16T10:00:00Z',
+        });
+      }
+    });
+  });
+
+  return {
+    ...baseDb,
+    profiles,
+    courses,
+    teacherCourses,
+    studentCourses,
+    lectures,
+    lectureNotes,
+    exams,
+    attempts,
+    attendance,
+  };
+}
+
+export const INITIAL_MOCK_DB: MockDatabase =
+  expandDatabaseWithClasses(RAW_MOCK_DB);
