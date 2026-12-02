@@ -236,8 +236,6 @@ Supabase Production Integration
 
 To transition from the local PrototypeStore to a live Supabase backend in future rounds:
 
-Client Setup: Install @supabase/supabase-js and initialize src/lib/supabase.ts using VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.
-
 PostgreSQL Schema & RLS: Provision tables matching src/types/medhatrack.ts (profiles, courses, teacher_courses, student_courses, lectures, lecture_notes, attendance, exams, questions, exam_attempts, previous_questions, achievements, institution_settings) with Row-Level Security policies enforcing role boundaries and locking full_name, institutional_id, and role.
 
 Authentication Lookup: Map institutional IDs (2024321130001, 3210001, EMP-2024-0001) to account emails via a server-side RPC/Edge Function prior to calling supabase.auth.signInWithPassword.
