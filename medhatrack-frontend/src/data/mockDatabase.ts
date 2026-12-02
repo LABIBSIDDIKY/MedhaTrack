@@ -1,4 +1,6 @@
 import {
+  AcademicSemester,
+  AcademicYear,
   AttendanceRecord,
   Course,
   Exam,
@@ -17,7 +19,7 @@ export const DEMO_ACTIVE_IDS = {
   adminId: 'adm-root',
 };
 
-interface CurriculumSubjectSpec {
+interface ClassSubjectSpec {
   tier: '1' | '2';
   classNumber: number;
   code: string;
@@ -25,37 +27,33 @@ interface CurriculumSubjectSpec {
   stream: 'General' | 'Science' | 'Business Studies' | 'Humanities';
 }
 
-const SCHOOL_SUBJECT_TEMPLATES: Omit<
-  CurriculumSubjectSpec,
-  'tier' | 'classNumber'
->[] = [
+interface UniversityCourseSpec {
+  year: AcademicYear;
+  semester: 1 | 2 | 3;
+  code: string;
+  title: string;
+  department: string;
+}
+
+const SCHOOL_CORE_TEMPLATES: Omit<ClassSubjectSpec, 'tier' | 'classNumber'>[] = [
   { code: 'BAN', title: 'Bangla', stream: 'General' },
   { code: 'ENG', title: 'English', stream: 'General' },
   { code: 'MAT', title: 'Mathematics', stream: 'General' },
   { code: 'REL', title: 'Religion & Moral Education', stream: 'General' },
 ];
 
-const PRIMARY_EXTRA_TEMPLATES: Omit<
-  CurriculumSubjectSpec,
-  'tier' | 'classNumber'
->[] = [
+const PRIMARY_EXTRA_TEMPLATES: Omit<ClassSubjectSpec, 'tier' | 'classNumber'>[] = [
   { code: 'SCI-P', title: 'Elementary Science', stream: 'General' },
   { code: 'BGS-P', title: 'Bangladesh & Global Studies', stream: 'General' },
 ];
 
-const JUNIOR_EXTRA_TEMPLATES: Omit<
-  CurriculumSubjectSpec,
-  'tier' | 'classNumber'
->[] = [
+const JUNIOR_EXTRA_TEMPLATES: Omit<ClassSubjectSpec, 'tier' | 'classNumber'>[] = [
   { code: 'ICT-J', title: 'Information & Communication Technology', stream: 'General' },
   { code: 'SCI-J', title: 'General Science', stream: 'General' },
   { code: 'BGS-J', title: 'Bangladesh & Global Studies', stream: 'General' },
 ];
 
-const SSC_SUBJECT_TEMPLATES: Omit<
-  CurriculumSubjectSpec,
-  'tier' | 'classNumber'
->[] = [
+const SSC_SUBJECT_TEMPLATES: Omit<ClassSubjectSpec, 'tier' | 'classNumber'>[] = [
   { code: 'SSC-101', title: 'Bangla 1st & 2nd Paper', stream: 'General' },
   { code: 'SSC-107', title: 'English 1st & 2nd Paper', stream: 'General' },
   { code: 'SSC-109', title: 'General Mathematics', stream: 'General' },
@@ -74,10 +72,7 @@ const SSC_SUBJECT_TEMPLATES: Omit<
   { code: 'SSC-119', title: 'Economics', stream: 'Humanities' },
 ];
 
-const HSC_SUBJECT_TEMPLATES: Omit<
-  CurriculumSubjectSpec,
-  'tier' | 'classNumber'
->[] = [
+const HSC_SUBJECT_TEMPLATES: Omit<ClassSubjectSpec, 'tier' | 'classNumber'>[] = [
   { code: 'HSC-101', title: 'Bangla (1st & 2nd Paper)', stream: 'General' },
   { code: 'HSC-107', title: 'English (1st & 2nd Paper)', stream: 'General' },
   { code: 'HSC-275', title: 'Information & Communication Technology', stream: 'General' },
@@ -100,78 +95,44 @@ const HSC_SUBJECT_TEMPLATES: Omit<
   { code: 'HSC-123', title: 'Psychology (1st & 2nd Paper)', stream: 'Humanities' },
 ];
 
+const UNIVERSITY_SUBJECT_TEMPLATES: Omit<UniversityCourseSpec, 'year' | 'semester'>[] = [
+  { code: 'CSE-101', title: 'Structured Programming & Algorithms', department: 'Computer Science & Engineering (CSE)' },
+  { code: 'MAT-105', title: 'Differential & Integral Calculus', department: 'Computer Science & Engineering (CSE)' },
+  { code: 'CSE-211', title: 'Data Structures & Discrete Math', department: 'Computer Science & Engineering (CSE)' },
+  { code: 'CSE-221', title: 'Object-Oriented Programming (Java)', department: 'Computer Science & Engineering (CSE)' },
+  { code: 'CSE-341', title: 'Computer Networking', department: 'Computer Science & Engineering (CSE)' },
+  { code: 'CSE-345', title: 'Software Engineering & Architecture', department: 'Software Engineering (SE)' },
+  { code: 'CSE-343', title: 'Computer Architecture', department: 'Computer Science & Engineering (CSE)' },
+  { code: 'CSE-401', title: 'Distributed Systems & Cloud Security', department: 'Computer Science & Engineering (CSE)' },
+  { code: 'BBA-204', title: 'Principles of Management & Analytics', department: 'Business Administration (BBA)' },
+  { code: 'ENG-112', title: 'Academic & Technical Communication', department: 'Computer Science & Engineering (CSE)' },
+];
+
 const TEACHER_FIRST_NAMES = [
-  'Abdul Ahad',
-  'Nasrin',
-  'Tanvir',
-  'Farhana',
-  'Mahmudul',
-  'Sharmin',
-  'Kamrul',
-  'Nusrat',
-  'Tariqul',
-  'Sabina',
-  'Rashedul',
-  'Mehnaz',
-  'Ashraful',
-  'Lamia',
-  'Rezaul',
-  'Samira',
-  'Habibur',
-  'Tanjina',
-  'Zahidul',
-  'Sumaiya',
+  'Abdul Ahad', 'Nasrin', 'Tanvir', 'Farhana', 'Mahmudul',
+  'Sharmin', 'Kamrul', 'Nusrat', 'Tariqul', 'Sabina',
+  'Rashedul', 'Mehnaz', 'Ashraful', 'Lamia', 'Rezaul',
+  'Samira', 'Habibur', 'Tanjina', 'Zahidul', 'Sumaiya',
 ];
 
 const TEACHER_LAST_NAMES = [
-  'Emon',
-  'Akter',
-  'Hasan',
-  'Islam',
-  'Chowdhury',
-  'Rahman',
-  'Hossain',
-  'Begum',
-  'Ahmed',
-  'Khatun',
-  'Siddiqui',
-  'Khan',
-  'Mia',
-  'Sarker',
-  'Bhuiyan',
+  'Emon', 'Akter', 'Hasan', 'Islam', 'Chowdhury',
+  'Rahman', 'Hossain', 'Begum', 'Ahmed', 'Khatun',
+  'Siddiqui', 'Khan', 'Mia', 'Sarker', 'Bhuiyan',
 ];
 
 const STUDENT_FIRST_NAMES = [
-  'Arafat',
-  'Mim',
-  'Sajib',
-  'Tania',
-  'Nabil',
-  'Raisa',
-  'Fahim',
-  'Jannat',
-  'Mehedi',
-  'Bristi',
-  'Asif',
-  'Prity',
-  'Sakib',
-  'Farzana',
-  'Riad',
-  'Nadia',
-  'Imran',
-  'Anika',
-  'Shuvo',
-  'Maliha',
+  'Arafat', 'Mim', 'Sajib', 'Tania', 'Nabil',
+  'Raisa', 'Fahim', 'Jannat', 'Mehedi', 'Bristi',
+  'Asif', 'Prity', 'Sakib', 'Farzana', 'Riad',
+  'Nadia', 'Imran', 'Anika', 'Shuvo', 'Maliha',
 ];
 
-function buildCurriculumSpecs(): CurriculumSubjectSpec[] {
-  const specs: CurriculumSubjectSpec[] = [];
+function buildClassSpecs(): ClassSubjectSpec[] {
+  const specs: ClassSubjectSpec[] = [];
 
   for (let cls = 1; cls <= 5; cls++) {
-    for (const item of [
-      ...SCHOOL_SUBJECT_TEMPLATES,
-      ...PRIMARY_EXTRA_TEMPLATES,
-    ]) {
+    for (const item of [...SCHOOL_CORE_TEMPLATES, ...PRIMARY_EXTRA_TEMPLATES]) {
       specs.push({
         tier: '1',
         classNumber: cls,
@@ -183,10 +144,7 @@ function buildCurriculumSpecs(): CurriculumSubjectSpec[] {
   }
 
   for (let cls = 6; cls <= 8; cls++) {
-    for (const item of [
-      ...SCHOOL_SUBJECT_TEMPLATES,
-      ...JUNIOR_EXTRA_TEMPLATES,
-    ]) {
+    for (const item of [...SCHOOL_CORE_TEMPLATES, ...JUNIOR_EXTRA_TEMPLATES]) {
       specs.push({
         tier: '1',
         classNumber: cls,
@@ -224,6 +182,31 @@ function buildCurriculumSpecs(): CurriculumSubjectSpec[] {
   return specs;
 }
 
+function buildUniversitySpecs(): UniversityCourseSpec[] {
+  const specs: UniversityCourseSpec[] = [];
+
+  for (const year of [1, 2, 3, 4] as AcademicYear[]) {
+    for (const semester of [1, 2, 3] as const) {
+      const startIdx = ((year - 1) * 3 + (semester - 1)) * 2;
+      for (let offset = 0; offset < 2; offset++) {
+        const tpl =
+          UNIVERSITY_SUBJECT_TEMPLATES[
+            (startIdx + offset) % UNIVERSITY_SUBJECT_TEMPLATES.length
+          ];
+        specs.push({
+          year,
+          semester,
+          code: `${tpl.code}-Y${year}S${semester}`,
+          title: `${tpl.title} (Year ${year} • Sem ${semester})`,
+          department: tpl.department,
+        });
+      }
+    }
+  }
+
+  return specs;
+}
+
 const RAW_MOCK_DB: MockDatabase = {
   institutionSettings: {
     lateAttendanceWeight: 0.5,
@@ -245,84 +228,7 @@ const RAW_MOCK_DB: MockDatabase = {
       officeOrStudyNote: 'Distributed Systems & Secure Networking',
       bio: 'Year 3 CSE undergraduate focused on protocol engineering and clean software architecture.',
       academicYear: 3,
-      academicSemester: 1,
-    },
-    {
-      id: 'stu-nusrat',
-      institutionalId: '2024321130002',
-      fullName: 'Nusrat Jahan',
-      initials: 'NJ',
-      role: 'student',
-      department: 'Computer Science & Engineering (CSE)',
-      email: 'nusrat.jahan@medhatrack.edu',
-      academicYear: 3,
-      academicSemester: 1,
-    },
-    {
-      id: 'stu-samiul',
-      institutionalId: '2024321130003',
-      fullName: 'Samiul Islam',
-      initials: 'SI',
-      role: 'student',
-      department: 'Computer Science & Engineering (CSE)',
-      email: 'samiul.islam@medhatrack.edu',
-      academicYear: 3,
-      academicSemester: 1,
-    },
-    {
-      id: 'stu-tasnim',
-      institutionalId: '2025321130004',
-      fullName: 'Tasnim Akter',
-      initials: 'TA',
-      role: 'student',
-      department: 'Computer Science & Engineering (CSE)',
-      email: 'tasnim.akter@medhatrack.edu',
-      academicYear: 2,
-      academicSemester: 2,
-    },
-    {
-      id: 'stu-mahmudul',
-      institutionalId: '2023321130005',
-      fullName: 'Mahmudul Hasan',
-      initials: 'MH',
-      role: 'student',
-      department: 'Computer Science & Engineering (CSE)',
-      email: 'mahmudul.hasan@medhatrack.edu',
-      academicYear: 4,
-      academicSemester: 1,
-    },
-    {
-      id: 'stu-nadia',
-      institutionalId: '2024323130006',
-      fullName: 'Nadia Chowdhury',
-      initials: 'NC',
-      role: 'student',
-      department: 'Software Engineering (SE)',
-      email: 'nadia.chowdhury@medhatrack.edu',
-      academicYear: 3,
-      academicSemester: 1,
-    },
-    {
-      id: 'stu-farhan',
-      institutionalId: '2024321130007',
-      fullName: 'Farhan Sadik',
-      initials: 'FS',
-      role: 'student',
-      department: 'Computer Science & Engineering (CSE)',
-      email: 'farhan.sadik@medhatrack.edu',
-      academicYear: 3,
-      academicSemester: 1,
-    },
-    {
-      id: 'stu-uni-maliha',
-      institutionalId: '2024301130008',
-      fullName: 'Maliha Tabassum',
-      initials: 'MT',
-      role: 'student',
-      department: 'Business Administration (BBA)',
-      email: 'maliha.tabassum@medhatrack.edu',
-      academicYear: 3,
-      academicSemester: 1,
+      academicSemester: 1 as AcademicSemester,
     },
     {
       id: 'stu-col-ayesha',
@@ -337,7 +243,7 @@ const RAW_MOCK_DB: MockDatabase = {
       officeOrStudyNote: 'HSC Science • ICT, Physics & Organic Chemistry',
       bio: 'Class 12 HSC Science student preparing for board examinations.',
       academicYear: 2,
-      academicSemester: 1,
+      academicSemester: 1 as AcademicSemester,
     },
     {
       id: 'stu-sch-rafi',
@@ -352,7 +258,7 @@ const RAW_MOCK_DB: MockDatabase = {
       officeOrStudyNote: 'SSC Science • Physics, Chemistry & Mathematics',
       bio: 'Class 10 SSC Science candidate focused on analytical problem solving.',
       academicYear: 2,
-      academicSemester: 1,
+      academicSemester: 1 as AcademicSemester,
     },
     {
       id: 'tch-shah',
@@ -366,28 +272,6 @@ const RAW_MOCK_DB: MockDatabase = {
       location: 'Dhaka, Bangladesh',
       officeOrStudyNote: 'Room 402 • Sun & Tue 2:00 PM – 4:00 PM',
       bio: 'Associate Professor teaching Computer Networking and Object-Oriented Java Systems.',
-    },
-    {
-      id: 'tch-rahman',
-      institutionalId: '3230002',
-      fullName: 'Prof. Tariq Rahman',
-      initials: 'TR',
-      role: 'teacher',
-      department: 'Software Engineering (SE)',
-      email: 'tariq.rahman@medhatrack.edu',
-      officeOrStudyNote: 'Room 308 • Mon & Wed 11:00 AM – 1:00 PM',
-      bio: 'Faculty lead for Software Engineering and Systems Design.',
-    },
-    {
-      id: 'tch-mizanur',
-      institutionalId: '3210003',
-      fullName: 'Dr. Mizanur Rahman',
-      initials: 'MR',
-      role: 'teacher',
-      department: 'Computer Science & Engineering (CSE)',
-      email: 'mizanur.rahman@medhatrack.edu',
-      officeOrStudyNote: 'Room 415 • Tue & Thu 10:30 AM – 12:30 PM',
-      bio: 'Professor specializing in Computer Architecture and High-Speed Networks.',
     },
     {
       id: 'tch-col-nasrin',
@@ -430,182 +314,225 @@ const RAW_MOCK_DB: MockDatabase = {
     },
   ],
 
-  courses: [
-    {
-      id: 'crs-cn-a',
-      code: 'CSE-341',
-      title: 'Computer Networking',
-      section: 'Section A',
-      department: 'Computer Science & Engineering (CSE)',
-      catalogYear: 3,
-      catalogSemester: 1,
-      offeringTerm: 'Fall 2026',
-      difficultyWeight: 1.02,
-    },
-    {
-      id: 'crs-cn-b',
-      code: 'CSE-341',
-      title: 'Computer Networking',
-      section: 'Section B',
-      department: 'Computer Science & Engineering (CSE)',
-      catalogYear: 3,
-      catalogSemester: 1,
-      offeringTerm: 'Fall 2026',
-      difficultyWeight: 1.02,
-    },
-    {
-      id: 'crs-java',
-      code: 'CSE-221',
-      title: 'Java Programming',
-      section: 'Section A',
-      department: 'Computer Science & Engineering (CSE)',
-      catalogYear: 2,
-      catalogSemester: 2,
-      offeringTerm: 'Fall 2026',
-      difficultyWeight: 1.0,
-    },
-    {
-      id: 'crs-se',
-      code: 'CSE-345',
-      title: 'Software Engineering',
-      section: 'Section A',
-      department: 'Software Engineering (SE)',
-      catalogYear: 3,
-      catalogSemester: 1,
-      offeringTerm: 'Fall 2026',
-      difficultyWeight: 0.99,
-    },
-  ],
-
-  teacherCourses: [
-    { id: 'tc-1', teacherId: 'tch-shah', courseId: 'crs-cn-a', isLead: true },
-    { id: 'tc-2', teacherId: 'tch-shah', courseId: 'crs-java', isLead: true },
-    { id: 'tc-3', teacherId: 'tch-rahman', courseId: 'crs-cn-b', isLead: true },
-    { id: 'tc-4', teacherId: 'tch-rahman', courseId: 'crs-se', isLead: true },
-  ],
-
-  studentCourses: [
-    {
-      id: 'sc-1',
-      studentId: 'stu-reehan',
-      courseId: 'crs-cn-a',
-      enrolledAt: '2026-09-01T08:00:00Z',
-      enrolledTerm: 'Fall 2026',
-      enrollmentType: 'regular',
-    },
-    {
-      id: 'sc-2',
-      studentId: 'stu-reehan',
-      courseId: 'crs-java',
-      enrolledAt: '2026-09-01T08:00:00Z',
-      enrolledTerm: 'Fall 2026',
-      enrollmentType: 'cross_cohort',
-    },
-    {
-      id: 'sc-3',
-      studentId: 'stu-nusrat',
-      courseId: 'crs-cn-a',
-      enrolledAt: '2026-09-01T08:00:00Z',
-      enrolledTerm: 'Fall 2026',
-      enrollmentType: 'regular',
-    },
-    {
-      id: 'sc-4',
-      studentId: 'stu-samiul',
-      courseId: 'crs-cn-b',
-      enrolledAt: '2026-09-01T08:00:00Z',
-      enrolledTerm: 'Fall 2026',
-      enrollmentType: 'regular',
-    },
-  ],
-
-  lectures: [
-    {
-      id: 'lec-cn-1',
-      courseId: 'crs-cn-a',
-      lectureNumber: 1,
-      title: 'OSI Model & TCP/IP Protocol Stack',
-      description:
-        'Layer responsibilities, packet encapsulation, and transport-layer handshakes.',
-      scheduledDate: '2026-11-10',
-      isCompletedByTeacher: true,
-      completedAt: '2026-11-10T11:30:00Z',
-      completedByTeacherId: 'tch-shah',
-    },
-  ],
-
-  lectureNotes: [
-    {
-      id: 'note-cn-1',
-      lectureId: 'lec-cn-1',
-      courseId: 'crs-cn-a',
-      title: 'OSI & TCP/IP Reference Handout',
-      fileName: 'cse341-lecture-01-osi-tcpip.pdf',
-      fileType: 'PDF',
-      fileSizeLabel: '1.4 MB',
-      uploadedByTeacherId: 'tch-shah',
-      uploadedAt: '2026-11-10T12:00:00Z',
-      accessScope: 'enrolled_and_assigned_only',
-    },
-  ],
-
-  exams: [
-    {
-      id: 'exm-cn-1',
-      courseId: 'crs-cn-a',
-      lectureId: 'lec-cn-1',
-      title: 'OSI & TCP/IP Checkpoint Quiz',
-      description: 'First-attempt conceptual check on network protocol layers.',
-      totalMarks: 20,
-      durationMinutes: 15,
-      retakeAllowed: true,
-      retakeDurationMinutes: 15,
-      passingScorePercent: 60,
-      availableFrom: '2026-11-10T08:00:00Z',
-      availableUntil: '2026-12-20T23:59:59Z',
-      discloseAnswersAfterSubmit: true,
-      discloseExplanationsAfterSubmit: true,
-      createdByTeacherId: 'tch-shah',
-    },
-  ],
-
-  attempts: [
-    {
-      id: 'att-reehan-cn-1',
-      examId: 'exm-cn-1',
-      courseId: 'crs-cn-a',
-      studentId: 'stu-reehan',
-      attemptType: 'original',
-      startedAt: '2026-11-11T09:00:00Z',
-      serverSubmittedAt: '2026-11-11T09:11:00Z',
-      serverElapsedSeconds: 660,
-      timedOut: false,
-      earnedMarks: 19,
-      availableMarks: 20,
-      gradingStatus: 'auto_graded',
-      answers: [],
-    },
-  ],
-
-  attendance: [
-    {
-      id: 'attnd-reehan-cn-1',
-      lectureId: 'lec-cn-1',
-      courseId: 'crs-cn-a',
-      studentId: 'stu-reehan',
-      status: 'present',
-      markedByTeacherId: 'tch-shah',
-      markedAt: '2026-11-10T11:35:00Z',
-    },
-  ],
-
+  courses: [],
+  teacherCourses: [],
+  studentCourses: [],
+  lectures: [],
+  lectureNotes: [],
+  exams: [],
+  attempts: [],
+  attendance: [],
   questions: [],
   previousQuestions: [],
   achievements: [],
 };
 
-function expandDatabaseWithClasses(baseDb: MockDatabase): MockDatabase {
-  const specs = buildCurriculumSpecs();
+function seedOfferingRecords(
+  params: {
+    idPrefix: string;
+    tier: '1' | '2' | '3';
+    code: string;
+    title: string;
+    section: string;
+    department: string;
+    offeringTerm: string;
+    catalogYear: AcademicYear;
+    catalogSemester: AcademicSemester;
+    seedIndex: number;
+  },
+  collections: {
+    profiles: Profile[];
+    courses: Course[];
+    teacherCourses: TeacherCourse[];
+    studentCourses: StudentCourse[];
+    lectures: Lecture[];
+    lectureNotes: LectureNote[];
+    exams: Exam[];
+    attempts: ExamAttempt[];
+    attendance: AttendanceRecord[];
+    existingProfileIds: Set<string>;
+    existingCourseIds: Set<string>;
+  }
+) {
+  const {
+    idPrefix,
+    tier,
+    code,
+    title,
+    section,
+    department,
+    offeringTerm,
+    catalogYear,
+    catalogSemester,
+    seedIndex,
+  } = params;
+  const {
+    profiles,
+    courses,
+    teacherCourses,
+    studentCourses,
+    lectures,
+    lectureNotes,
+    exams,
+    attempts,
+    attendance,
+    existingProfileIds,
+    existingCourseIds,
+  } = collections;
+
+  const tFirst = TEACHER_FIRST_NAMES[seedIndex % TEACHER_FIRST_NAMES.length].trim();
+  const tLast = TEACHER_LAST_NAMES[(seedIndex * 3) % TEACHER_LAST_NAMES.length];
+  const teacherId = `tch-${idPrefix}`;
+  const groupCode = String((seedIndex % 90) + 10);
+  const serialCode = String(1000 + (seedIndex % 8999));
+  const teacherInstId = `${tier}00L${groupCode}${serialCode}`;
+
+  if (!existingProfileIds.has(teacherId)) {
+    profiles.push({
+      id: teacherId,
+      institutionalId: teacherInstId,
+      fullName: `${tFirst} ${tLast}`,
+      initials: `${tFirst[0]}${tLast[0]}`,
+      role: 'teacher',
+      department,
+      email: `${tFirst.toLowerCase()}.${tLast.toLowerCase()}.${seedIndex + 1}@medhatrack.edu`,
+    });
+    existingProfileIds.add(teacherId);
+  }
+
+  const courseId = `crs-${idPrefix}`;
+  if (!existingCourseIds.has(courseId)) {
+    courses.push({
+      id: courseId,
+      code,
+      title,
+      section,
+      department,
+      catalogYear,
+      catalogSemester,
+      offeringTerm,
+      difficultyWeight: 1.0,
+    });
+    existingCourseIds.add(courseId);
+  }
+
+  teacherCourses.push({
+    id: `tc-${idPrefix}`,
+    teacherId,
+    courseId,
+    isLead: section === 'Section A',
+  });
+
+  const lectureId = `lec-${idPrefix}-1`;
+  lectures.push({
+    id: lectureId,
+    courseId,
+    lectureNumber: 1,
+    title: `${title} — Core Concepts`,
+    description: `Core instructional session for ${title} (${section}).`,
+    scheduledDate: '2026-11-15',
+    isCompletedByTeacher: true,
+    completedAt: '2026-11-15T10:00:00Z',
+    completedByTeacherId: teacherId,
+  });
+
+  lectureNotes.push({
+    id: `note-${idPrefix}-1`,
+    lectureId,
+    courseId,
+    title: `${code} Lecture 1 Notes`,
+    fileName: `${code.toLowerCase()}-lec-01.pdf`,
+    fileType: 'PDF',
+    fileSizeLabel: '1.2 MB',
+    uploadedByTeacherId: teacherId,
+    uploadedAt: '2026-11-15T10:15:00Z',
+    accessScope: 'enrolled_and_assigned_only',
+  });
+
+  const examId = `exm-${idPrefix}-1`;
+  const totalMarks = 20;
+  exams.push({
+    id: examId,
+    courseId,
+    lectureId,
+    title: `${code} Checkpoint Assessment`,
+    description: `First-attempt checkpoint evaluation for ${title}.`,
+    totalMarks,
+    durationMinutes: 15,
+    retakeAllowed: true,
+    retakeDurationMinutes: 15,
+    passingScorePercent: 60,
+    availableFrom: '2026-11-15T08:00:00Z',
+    availableUntil: '2026-12-25T23:59:59Z',
+    discloseAnswersAfterSubmit: true,
+    discloseExplanationsAfterSubmit: true,
+    createdByTeacherId: teacherId,
+  });
+
+  const scorePattern = [96, 88, 88, 76];
+  for (let sIdx = 0; sIdx < 4; sIdx++) {
+    const sFirst = STUDENT_FIRST_NAMES[(seedIndex * 4 + sIdx) % STUDENT_FIRST_NAMES.length];
+    const sLast = TEACHER_LAST_NAMES[(seedIndex + sIdx) % TEACHER_LAST_NAMES.length];
+    const studentId = `stu-${idPrefix}-${sIdx + 1}`;
+    const studentInstId = `${String(2025 + (seedIndex % 2))}L${tier}${String(1000000 + ((seedIndex * 13 + sIdx) % 8999999))}`;
+
+    if (!existingProfileIds.has(studentId)) {
+      profiles.push({
+        id: studentId,
+        institutionalId: studentInstId,
+        fullName: `${sFirst} ${sLast}`,
+        initials: `${sFirst[0]}${sLast[0]}`,
+        role: 'student',
+        department,
+        email: `${sFirst.toLowerCase()}.${sLast.toLowerCase()}.${seedIndex}.${sIdx}@student.medhatrack.edu`,
+        academicYear: catalogYear,
+        academicSemester: catalogSemester,
+      });
+      existingProfileIds.add(studentId);
+    }
+
+    studentCourses.push({
+      id: `sc-${idPrefix}-${sIdx + 1}`,
+      studentId,
+      courseId,
+      enrolledAt: '2026-09-01T08:00:00Z',
+      enrolledTerm: offeringTerm,
+      enrollmentType: 'regular',
+    });
+
+    attendance.push({
+      id: `attnd-${idPrefix}-${sIdx + 1}`,
+      lectureId,
+      courseId,
+      studentId,
+      status: sIdx === 3 ? 'late' : 'present',
+      markedByTeacherId: teacherId,
+      markedAt: '2026-11-15T10:05:00Z',
+    });
+
+    const pct = Math.max(
+      45,
+      Math.min(100, scorePattern[(sIdx + seedIndex) % scorePattern.length] - (sIdx === 3 ? seedIndex % 7 : 0))
+    );
+    attempts.push({
+      id: `att-${idPrefix}-${sIdx + 1}`,
+      examId,
+      courseId,
+      studentId,
+      attemptType: 'original',
+      startedAt: '2026-11-16T09:50:00Z',
+      serverSubmittedAt: '2026-11-16T10:00:00Z',
+      serverElapsedSeconds: 600 + sIdx * 40,
+      timedOut: false,
+      earnedMarks: Math.round((pct / 100) * totalMarks),
+      availableMarks: totalMarks,
+      gradingStatus: 'auto_graded',
+      answers: [],
+    });
+  }
+}
+
+function buildCompleteDatabase(baseDb: MockDatabase): MockDatabase {
   const profiles: Profile[] = [...baseDb.profiles];
   const courses: Course[] = [...baseDb.courses];
   const teacherCourses: TeacherCourse[] = [...baseDb.teacherCourses];
@@ -618,192 +545,79 @@ function expandDatabaseWithClasses(baseDb: MockDatabase): MockDatabase {
 
   const existingProfileIds = new Set(profiles.map((p) => p.id));
   const existingCourseIds = new Set(courses.map((c) => c.id));
-  const sections = ['Section A', 'Section B', 'Section C', 'Section D'];
 
-  specs.forEach((spec, specIndex) => {
+  const collections = {
+    profiles,
+    courses,
+    teacherCourses,
+    studentCourses,
+    lectures,
+    lectureNotes,
+    exams,
+    attempts,
+    attendance,
+    existingProfileIds,
+    existingCourseIds,
+  };
+
+  const sections = ['Section A', 'Section B', 'Section C', 'Section D'];
+  let seedIndex = 0;
+
+  // 1. Classes 1 - 12 (School & College)
+  for (const spec of buildClassSpecs()) {
     const isSchool = spec.tier === '1';
-    const departmentLabel = isSchool
+    const department = isSchool
       ? `School — ${spec.stream} (Class ${spec.classNumber})`
       : `College — ${spec.stream} (Class ${spec.classNumber})`;
-    const termLabel = isSchool
+    const offeringTerm = isSchool
       ? `SSC Class ${spec.classNumber}`
       : `HSC Class ${spec.classNumber}`;
     const mappedYear = (
       isSchool
-        ? Math.min(4, Math.max(1, ((spec.classNumber - 1) % 4) + 1))
-        : spec.classNumber - 10
-    ) as 1 | 2 | 3 | 4;
-    const mappedSemester = ((spec.classNumber % 2) + 1) as 1 | 2;
+        ? (Math.min(4, Math.max(1, ((spec.classNumber - 1) % 4) + 1)) as AcademicYear)
+        : ((spec.classNumber - 10) as AcademicYear)
+    );
+    const mappedSemester = (((spec.classNumber % 3) + 1) as AcademicSemester);
 
-    sections.forEach((sectionName, secIdx) => {
-      const globalIdx = specIndex * sections.length + secIdx;
-      const firstName =
-        TEACHER_FIRST_NAMES[globalIdx % TEACHER_FIRST_NAMES.length].trim();
-      const lastName =
-        TEACHER_LAST_NAMES[(globalIdx * 3 + secIdx) % TEACHER_LAST_NAMES.length];
-      const teacherId = `tch-gen-${spec.tier}-${spec.classNumber}-${spec.code}-${secIdx + 1}`;
-      const groupCode = String((globalIdx % 90) + 10);
-      const serialCode = String(1000 + (globalIdx % 8999));
-      const institutionalId = `${spec.tier}00L${groupCode}${serialCode}`;
-
-      let teacherProfile = profiles.find((p) => p.id === teacherId);
-      if (!teacherProfile && !existingProfileIds.has(teacherId)) {
-        teacherProfile = {
-          id: teacherId,
-          institutionalId,
-          fullName: `${firstName} ${lastName}`,
-          initials: `${firstName[0]}${lastName[0]}`,
-          role: 'teacher',
-          department: departmentLabel,
-          email: `${firstName.toLowerCase()}.${lastName.toLowerCase()}.${globalIdx + 1}@medhatrack.edu`,
-        };
-        profiles.push(teacherProfile);
-        existingProfileIds.add(teacherId);
-      }
-
-      const courseId = `crs-gen-${spec.tier}-${spec.classNumber}-${spec.code}-${secIdx + 1}`;
-      if (!existingCourseIds.has(courseId)) {
-        courses.push({
-          id: courseId,
+    for (let secIdx = 0; secIdx < sections.length; secIdx++) {
+      seedOfferingRecords(
+        {
+          idPrefix: `${spec.tier}-c${spec.classNumber}-${spec.code}-s${secIdx + 1}`,
+          tier: spec.tier,
           code: spec.code,
           title: spec.title,
-          section: sectionName,
-          department: departmentLabel,
+          section: sections[secIdx],
+          department,
+          offeringTerm,
           catalogYear: mappedYear,
           catalogSemester: mappedSemester,
-          offeringTerm: termLabel,
-          difficultyWeight: 1.0,
-        });
-        existingCourseIds.add(courseId);
-      }
+          seedIndex: seedIndex++,
+        },
+        collections
+      );
+    }
+  }
 
-      const assignedTeacherId = teacherProfile?.id ?? 'tch-shah';
-      teacherCourses.push({
-        id: `tc-gen-${courseId}-${assignedTeacherId}`,
-        teacherId: assignedTeacherId,
-        courseId,
-        isLead: secIdx === 0,
-      });
-
-      const lec1Id = `lec-${courseId}-1`;
-      lectures.push({
-        id: lec1Id,
-        courseId,
-        lectureNumber: 1,
-        title: `${spec.title} — Core Concepts & Foundations`,
-        description: `Foundational topic delivery for ${sectionName} in ${termLabel}.`,
-        scheduledDate: '2026-11-15',
-        isCompletedByTeacher: true,
-        completedAt: '2026-11-15T10:00:00Z',
-        completedByTeacherId: assignedTeacherId,
-      });
-
-      lectureNotes.push({
-        id: `note-${courseId}-1`,
-        lectureId: lec1Id,
-        courseId,
-        title: `${spec.code} Lecture 1 Notes`,
-        fileName: `${spec.code.toLowerCase()}-lec-01-notes.pdf`,
-        fileType: 'PDF',
-        fileSizeLabel: '1.1 MB',
-        uploadedByTeacherId: assignedTeacherId,
-        uploadedAt: '2026-11-15T10:15:00Z',
-        accessScope: 'enrolled_and_assigned_only',
-      });
-
-      const examId = `exm-${courseId}-1`;
-      const totalMarks = 20;
-      exams.push({
-        id: examId,
-        courseId,
-        lectureId: lec1Id,
-        title: `${spec.code} Checkpoint Assessment`,
-        description: `Checkpoint evaluation for ${spec.title} (${sectionName}).`,
-        totalMarks,
-        durationMinutes: 15,
-        retakeAllowed: true,
-        retakeDurationMinutes: 15,
-        passingScorePercent: 60,
-        availableFrom: '2026-11-15T08:00:00Z',
-        availableUntil: '2026-12-25T23:59:59Z',
-        discloseAnswersAfterSubmit: true,
-        discloseExplanationsAfterSubmit: true,
-        createdByTeacherId: assignedTeacherId,
-      });
-
-      const baseScorePattern = [96, 88, 88, 76];
-      for (let sIdx = 0; sIdx < 4; sIdx++) {
-        const sFirst =
-          STUDENT_FIRST_NAMES[
-            (globalIdx * 4 + sIdx) % STUDENT_FIRST_NAMES.length
-          ];
-        const sLast =
-          TEACHER_LAST_NAMES[(globalIdx + sIdx) % TEACHER_LAST_NAMES.length];
-        const studentId = `stu-gen-${spec.tier}-${spec.classNumber}-${spec.code}-${secIdx + 1}-${sIdx + 1}`;
-        const studentInstId = `${String(2025 + (globalIdx % 2))}L${spec.tier}${String(1000000 + ((globalIdx * 13 + sIdx) % 8999999))}`;
-
-        if (!existingProfileIds.has(studentId)) {
-          profiles.push({
-            id: studentId,
-            institutionalId: studentInstId,
-            fullName: `${sFirst} ${sLast}`,
-            initials: `${sFirst[0]}${sLast[0]}`,
-            role: 'student',
-            department: departmentLabel,
-            email: `${sFirst.toLowerCase()}.${sLast.toLowerCase()}.${globalIdx}.${sIdx}@student.medhatrack.edu`,
-            academicYear: mappedYear,
-            academicSemester: mappedSemester,
-          });
-          existingProfileIds.add(studentId);
-        }
-
-        studentCourses.push({
-          id: `sc-${courseId}-${studentId}`,
-          studentId,
-          courseId,
-          enrolledAt: '2026-09-01T08:00:00Z',
-          enrolledTerm: termLabel,
-          enrollmentType: 'regular',
-        });
-
-        attendance.push({
-          id: `attnd-${lec1Id}-${studentId}`,
-          lectureId: lec1Id,
-          courseId,
-          studentId,
-          status: sIdx === 3 ? 'late' : 'present',
-          markedByTeacherId: assignedTeacherId,
-          markedAt: '2026-11-15T10:05:00Z',
-        });
-
-        const rawScorePercent = Math.max(
-          45,
-          Math.min(
-            100,
-            baseScorePattern[(sIdx + secIdx) % baseScorePattern.length] -
-              (sIdx === 3 ? globalIdx % 7 : 0)
-          )
-        );
-        const earnedMarks = Math.round((rawScorePercent / 100) * totalMarks);
-
-        attempts.push({
-          id: `att-${examId}-${studentId}`,
-          examId,
-          courseId,
-          studentId,
-          attemptType: 'original',
-          startedAt: '2026-11-16T09:50:00Z',
-          serverSubmittedAt: '2026-11-16T10:00:00Z',
-          serverElapsedSeconds: 600 + sIdx * 45,
-          timedOut: false,
-          earnedMarks,
-          availableMarks: totalMarks,
-          gradingStatus: 'auto_graded',
-          answers: [],
-        });
-      }
-    });
-  });
+  // 2. University Years 1 - 4, Semesters 1 - 3
+  for (const uSpec of buildUniversitySpecs()) {
+    for (let secIdx = 0; secIdx < 3; secIdx++) {
+      seedOfferingRecords(
+        {
+          idPrefix: `3-y${uSpec.year}-s${uSpec.semester}-${uSpec.code}-sec${secIdx + 1}`,
+          tier: '3',
+          code: uSpec.code,
+          title: uSpec.title,
+          section: sections[secIdx],
+          department: uSpec.department,
+          offeringTerm: `Year ${uSpec.year} • Semester ${uSpec.semester}`,
+          catalogYear: uSpec.year,
+          catalogSemester: uSpec.semester as AcademicSemester,
+          seedIndex: seedIndex++,
+        },
+        collections
+      );
+    }
+  }
 
   return {
     ...baseDb,
@@ -819,5 +633,4 @@ function expandDatabaseWithClasses(baseDb: MockDatabase): MockDatabase {
   };
 }
 
-export const INITIAL_MOCK_DB: MockDatabase =
-  expandDatabaseWithClasses(RAW_MOCK_DB);
+export const INITIAL_MOCK_DB: MockDatabase = buildCompleteDatabase(RAW_MOCK_DB);
