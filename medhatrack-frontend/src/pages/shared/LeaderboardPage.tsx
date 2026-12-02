@@ -45,9 +45,9 @@ function getCourseTier(
   courses: typeof import('../../data/mockDatabase').INITIAL_MOCK_DB.courses,
   teacherCourses: typeof import('../../data/mockDatabase').INITIAL_MOCK_DB.teacherCourses,
   profiles: typeof import('../../data/mockDatabase').INITIAL_MOCK_DB.profiles
-): '1' | '2' | '3' | null {
+): '1' | '2' | '3' {
   const course = courses.find((c) => c.id === courseId);
-  if (!course) return null;
+  if (!course) return '3';
 
   const termLower = course.offeringTerm.toLowerCase();
   const deptLower = course.department.toLowerCase();
@@ -71,13 +71,10 @@ function getCourseTier(
   const assignedTeacher = teacherCourses
     .filter((tc) => tc.courseId === courseId)
     .map((tc) => profiles.find((p) => p.id === tc.teacherId))
-    .find((p) => p && getTierFromInstitutionalId(p.institutionalId));
+    .map((p) => (p ? getTierFromInstitutionalId(p.institutionalId) : null))
+    .find((t): t is '1' | '2' | '3' => Boolean(t));
 
-  if (assignedTeacher) {
-    return getTierFromInstitutionalId(assignedTeacher.institutionalId);
-  }
-
-  return '3';
+  return assignedTeacher ?? '3';
 }
 
 function reindexCompetitionRanks<T extends { score: number; rank: number }>(
@@ -127,13 +124,17 @@ export const LeaderboardPage: React.FC<{ role: 'student' | 'teacher' }> = ({
 
   const [yearFilter, setYearFilter] = useState<string>('all');
   const [semesterFilter, setSemesterFilter] = useState<string>('all');
-  const [selectedCourseId, setSelectedCourseId] = useState<string>('crs-cn-a');
-  const [selectedSubjectCode, setSelectedSubjectCode] =
-    useState<string>('CSE-341');
+  const [selectedCourseId, setSelectedCourseId] = useState<string>('');
+  const [selectedSubjectCode, setSelectedSubjectCode] = useState<string>('');
 
   const [teacherSortBy, setTeacherSortBy] =
     useState<TeacherRankSortField>('rank');
   const [teacherSortDir, setTeacherSortDir] = useState<SortDirection>('asc');
+
+  useEffect(() => {
+    setYearFilter('all');
+    setSemesterFilter('all');
+  }, [activeTier]);
 
   const isClassSelected = yearFilter.startsWith('class-');
   const isSemesterAvailable =
@@ -165,67 +166,74 @@ export const LeaderboardPage: React.FC<{ role: 'student' | 'teacher' }> = ({
     [tierProfiles]
   );
 
-  const tierCourses = useMemo(
-    () =>
-      db.courses.filter((c) => {
-        if (!activeTier) return true;
-        return (
-          getCourseTier(c.id, db.courses, db.teacherCourses, db.profiles) ===
-          activeTier
-        );
-      }),
-    [db.courses, db.teacherCourses, db.profiles, activeTier]
-  );
+  const tierCourses = useMemo(() => {
+    const matched = db.courses.filter((c) => {
+      if (!activeTier) return true;
+      return (
+        getCourseTier(c.id, db.courses, db.teacherCourses, db.profiles) ===
+        activeTier
+      );
+    });
+    return matched.length > 0 ? matched : db.courses;
+  }, [db.courses, db.teacherCourses, db.profiles, activeTier]);
 
-  const filteredCourseOfferings = useMemo(
-    () =>
-      tierCourses.filter((c) => {
-        if (yearFilter !== 'all') {
-          if (yearFilter.startsWith('class-')) {
-            const targetClass = Number(yearFilter.replace('class-', ''));
-            const classRegex = new RegExp(`\\bclass\\s*0?${targetClass}\\b`, 'i');
-            const codeSuffixMatch = new RegExp(`-C${targetClass}\\b`, 'i').test(
-              c.code
-            );
-            const textMatch =
-              classRegex.test(c.offeringTerm) ||
-              classRegex.test(c.department) ||
-              classRegex.test(c.section);
+  const filteredCourseOfferings = useMemo(() => {
+    const filtered = tierCourses.filter((c) => {
+      if (yearFilter !== 'all') {
+        if (yearFilter.startsWith('class-')) {
+          const targetClass = Number(yearFilter.replace('class-', ''));
+          const classRegex = new RegExp(`\\bclass\\s*0?${targetClass}\\b`, 'i');
+          const codeSuffixMatch = new RegExp(`-C${targetClass}\\b`, 'i').test(
+            c.code
+          );
+          const textMatch =
+            classRegex.test(c.offeringTerm) ||
+            classRegex.test(c.department) ||
+            classRegex.test(c.section);
 
-            if (!textMatch && !codeSuffixMatch) return false;
-          } else if (yearFilter.startsWith('year-')) {
-            const targetYear = Number(
-              yearFilter.replace('year-', '')
-            ) as AcademicYear;
-            const courseTier = getCourseTier(
-              c.id,
-              db.courses,
-              db.teacherCourses,
-              db.profiles
-            );
-            if (courseTier !== '3' || c.catalogYear !== targetYear) return false;
-          }
+          if (!textMatch && !codeSuffixMatch) return false;
+        } else if (yearFilter.startsWith('year-')) {
+          const targetYear = Number(
+            yearFilter.replace('year-', '')
+          ) as AcademicYear;
+          const courseTier = getCourseTier(
+            c.id,
+            db.courses,
+            db.teacherCourses,
+            db.profiles
+          );
+          if (courseTier !== '3' || c.catalogYear !== targetYear) return false;
         }
+      }
 
-        if (isSemesterAvailable && semesterFilter !== 'all') {
-          if (
-            c.catalogSemester !== (Number(semesterFilter) as UniversitySemester)
-          ) {
-            return false;
-          }
+      if (isSemesterAvailable && semesterFilter !== 'all') {
+        if (
+          c.catalogSemester !== (Number(semesterFilter) as UniversitySemester)
+        ) {
+          return false;
         }
-        return true;
-      }),
-    [
-      tierCourses,
-      yearFilter,
-      semesterFilter,
-      isSemesterAvailable,
-      db.courses,
-      db.teacherCourses,
-      db.profiles,
-    ]
-  );
+      }
+      return true;
+    });
+
+    if (filtered.length > 0) {
+      return filtered;
+    }
+
+    if (yearFilter === 'all' && semesterFilter === 'all') {
+      return tierCourses;
+    }
+
+    return [];
+  }, [
+    tierCourses,
+    yearFilter,
+    semesterFilter,
+    isSemesterAvailable,
+    db.courses,
+    db.teacherCourses,
+    db.profiles,
+  ]);
 
   const uniqueSubjects = useMemo(() => {
     const map = new Map<string, { code: string; title: string }>();
@@ -241,15 +249,20 @@ export const LeaderboardPage: React.FC<{ role: 'student' | 'teacher' }> = ({
     if (filteredCourseOfferings.some((c) => c.id === selectedCourseId)) {
       return selectedCourseId;
     }
-    return filteredCourseOfferings[0]?.id ?? '';
-  }, [filteredCourseOfferings, selectedCourseId]);
+    return filteredCourseOfferings[0]?.id ?? tierCourses[0]?.id ?? '';
+  }, [filteredCourseOfferings, selectedCourseId, tierCourses]);
 
   const activeSubjectCode = useMemo(() => {
     if (uniqueSubjects.some((s) => s.code === selectedSubjectCode)) {
       return selectedSubjectCode;
     }
-    return uniqueSubjects[0]?.code ?? '';
-  }, [uniqueSubjects, selectedSubjectCode]);
+    return (
+      uniqueSubjects[0]?.code ??
+      filteredCourseOfferings[0]?.code ??
+      tierCourses[0]?.code ??
+      ''
+    );
+  }, [uniqueSubjects, selectedSubjectCode, filteredCourseOfferings, tierCourses]);
 
   const activeCourseMeta = useMemo(
     () =>
