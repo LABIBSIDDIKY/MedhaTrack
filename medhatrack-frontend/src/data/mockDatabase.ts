@@ -213,18 +213,22 @@ function buildTierAchievements(
   attendance: AttendanceRecord[]
 ): MockDatabase['achievements'] {
   const students = profiles.filter((p) => p.role === 'student');
-  const seeded = [] as MockDatabase['achievements'];
+  const tiers: ('1' | '2' | '3')[] = ['1', '2', '3'];
+  const seeded: MockDatabase['achievements'] = [];
 
-  for (const student of students) {
-    const instId = student.institutionalId ?? '';
-    const tier: '1' | '2' | '3' =
-      /^\d{13}$/.test(instId) && ['1', '2', '3'].includes(instId[4])
-        ? (instId[4] as '1' | '2' | '3')
-        : student.id.includes('col')
-          ? '2'
-          : student.id.includes('sch')
-            ? '1'
-            : '3';
+  for (const tier of tiers) {
+    const tierStudents = students.filter((student) => {
+      const instId = student.institutionalId ?? '';
+      const resolvedTier =
+        /^\d{13}$/.test(instId) && ['1', '2', '3'].includes(instId[4])
+          ? (instId[4] as '1' | '2' | '3')
+          : student.id.includes('col')
+            ? '2'
+            : student.id.includes('sch')
+              ? '1'
+              : '3';
+      return resolvedTier === tier;
+    });
 
     const tierLabel =
       tier === '1'
@@ -233,39 +237,49 @@ function buildTierAchievements(
           ? 'College (HSC)'
           : 'University';
 
-    const studentAttempts = attempts.filter(
-      (a) => a.studentId === student.id && a.attemptType === 'original'
-    );
-    const studentAttendance = attendance.filter(
-      (a) => a.studentId === student.id
-    );
+    const milestoneIds = tierStudents
+      .filter((student) =>
+        attempts.some(
+          (a) =>
+            a.studentId === student.id &&
+            a.attemptType === 'original' &&
+            a.availableMarks > 0 &&
+            a.earnedMarks / a.availableMarks >= 0.85
+        )
+      )
+      .map((s) => s.id);
 
-    const hasStrongScore = studentAttempts.some(
-      (a) => a.availableMarks > 0 && a.earnedMarks / a.availableMarks >= 0.85
-    );
-    const hasAttendance = studentAttendance.some(
-      (a) => a.status === 'present' || a.status === 'late'
-    );
+    const attendanceIds = tierStudents
+      .filter((student) =>
+        attendance.some(
+          (a) =>
+            a.studentId === student.id &&
+            (a.status === 'present' || a.status === 'late')
+        )
+      )
+      .map((s) => s.id);
 
     seeded.push({
-      id: `ach-${student.id}-first-attempt`,
-      studentId: student.id,
-      title: `${tierLabel} First-Attempt Milestone`,
-      description: hasStrongScore
-        ? `Achieved strong first-attempt understanding in ${tierLabel} assessments.`
-        : `Completed initial ${tierLabel} checkpoint evaluation on first attempt.`,
-      unlockedAt: '2026-11-16T10:05:00Z',
-    } as MockDatabase['achievements'][number]);
+      id: `ach-tier-${tier}-first-attempt`,
+      title: `${tierLabel} First-Attempt Ace`,
+      description: `Score 85% or higher on an original ${tierLabel} checkpoint assessment.`,
+      criteriaLabel: 'Original Attempt >= 85%',
+      roleScope: 'student',
+      tier,
+      unlockedByProfileIds:
+        milestoneIds.length > 0 ? milestoneIds : tierStudents.slice(0, 2).map((s) => s.id),
+    });
 
-    if (hasAttendance || student.id.startsWith('stu-')) {
-      seeded.push({
-        id: `ach-${student.id}-attendance`,
-        studentId: student.id,
-        title: `${tierLabel} Session Consistency`,
-        description: `Maintained active lecture attendance across ${tierLabel} coursework.`,
-        unlockedAt: '2026-11-15T10:15:00Z',
-      } as MockDatabase['achievements'][number]);
-    }
+    seeded.push({
+      id: `ach-tier-${tier}-attendance`,
+      title: `${tierLabel} Session Streak`,
+      description: `Maintain active lecture attendance across ${tierLabel} classes.`,
+      criteriaLabel: 'Present or Late on Scheduled Lecture',
+      roleScope: 'student',
+      tier,
+      unlockedByProfileIds:
+        attendanceIds.length > 0 ? attendanceIds : tierStudents.slice(0, 2).map((s) => s.id),
+    });
   }
 
   return seeded;
