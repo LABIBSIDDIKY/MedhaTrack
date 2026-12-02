@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowUpDown,
   EyeOff,
@@ -12,7 +12,6 @@ import {
   usePrototypeStore,
 } from '../../context/PrototypeStore';
 import {
-  AcademicSemester,
   AcademicYear,
   LeaderboardEntry,
   Profile,
@@ -38,6 +37,8 @@ type LeaderboardCategory =
   | 'student_combined'
   | 'teacher_individual'
   | 'teacher_combined';
+
+type UniversitySemester = 1 | 2 | 3;
 
 function getCourseTier(
   courseId: string,
@@ -119,6 +120,16 @@ export const LeaderboardPage: React.FC<{ role: 'student' | 'teacher' }> = ({
     useState<TeacherRankSortField>('rank');
   const [teacherSortDir, setTeacherSortDir] = useState<SortDirection>('asc');
 
+  // School ('1') and College ('2') do not use semesters
+  const isSchoolOrCollege = activeTier === '1' || activeTier === '2';
+  const showSemesterFilter = !isSchoolOrCollege && !yearFilter.startsWith('class-');
+
+  useEffect(() => {
+    if (!showSemesterFilter && semesterFilter !== 'all') {
+      setSemesterFilter('all');
+    }
+  }, [showSemesterFilter, semesterFilter]);
+
   const visibility = db.institutionSettings.teacherLeaderboardStudentVisibility;
   const isTeacherBoard =
     category === 'teacher_individual' || category === 'teacher_combined';
@@ -176,14 +187,15 @@ export const LeaderboardPage: React.FC<{ role: 'student' | 'teacher' }> = ({
         }
 
         if (
+          showSemesterFilter &&
           semesterFilter !== 'all' &&
-          c.catalogSemester !== (Number(semesterFilter) as AcademicSemester)
+          c.catalogSemester !== (Number(semesterFilter) as UniversitySemester)
         ) {
           return false;
         }
         return true;
       }),
-    [tierCourses, yearFilter, semesterFilter]
+    [tierCourses, yearFilter, semesterFilter, showSemesterFilter]
   );
 
   const uniqueSubjects = useMemo(() => {
@@ -200,25 +212,20 @@ export const LeaderboardPage: React.FC<{ role: 'student' | 'teacher' }> = ({
     if (filteredCourseOfferings.some((c) => c.id === selectedCourseId)) {
       return selectedCourseId;
     }
-    return filteredCourseOfferings[0]?.id ?? tierCourses[0]?.id ?? '';
-  }, [filteredCourseOfferings, selectedCourseId, tierCourses]);
+    return filteredCourseOfferings[0]?.id ?? '';
+  }, [filteredCourseOfferings, selectedCourseId]);
 
   const activeSubjectCode = useMemo(() => {
     if (uniqueSubjects.some((s) => s.code === selectedSubjectCode)) {
       return selectedSubjectCode;
     }
-    return (
-      uniqueSubjects[0]?.code ??
-      filteredCourseOfferings[0]?.code ??
-      tierCourses[0]?.code ??
-      ''
-    );
-  }, [uniqueSubjects, selectedSubjectCode, filteredCourseOfferings, tierCourses]);
+    return uniqueSubjects[0]?.code ?? '';
+  }, [uniqueSubjects, selectedSubjectCode]);
 
   const activeCourseMeta = useMemo(
     () =>
       filteredCourseOfferings.find((c) => c.id === activeCourseId) ??
-      tierCourses.find((c) => c.id === activeCourseId) ??
+      filteredCourseOfferings[0] ??
       tierCourses[0],
     [filteredCourseOfferings, tierCourses, activeCourseId]
   );
@@ -453,7 +460,7 @@ export const LeaderboardPage: React.FC<{ role: 'student' | 'teacher' }> = ({
 
       <div className="glass-panel p-4 space-y-3">
         <div className="grid md:grid-cols-12 gap-3">
-          <div className="md:col-span-4">
+          <div className={showSemesterFilter ? 'md:col-span-4' : 'md:col-span-5'}>
             <SearchInput
               value={nameQuery}
               onChange={setNameQuery}
@@ -490,45 +497,57 @@ export const LeaderboardPage: React.FC<{ role: 'student' | 'teacher' }> = ({
                 </optgroup>
               </select>
 
-              <select
-                aria-label="Filter by Semester"
-                value={semesterFilter}
-                onChange={(e) => setSemesterFilter(e.target.value)}
-                className="md:col-span-2 px-3 py-2.5 rounded-xl bg-elevated border border-borderSubtle text-xs sm:text-sm text-ink"
-              >
-                <option value="all">All Semesters</option>
-                <option value="1">Semester 1</option>
-                <option value="2">Semester 2</option>
-              </select>
+              {showSemesterFilter && (
+                <select
+                  aria-label="Filter by Semester"
+                  value={semesterFilter}
+                  onChange={(e) => setSemesterFilter(e.target.value)}
+                  className="md:col-span-2 px-3 py-2.5 rounded-xl bg-elevated border border-borderSubtle text-xs sm:text-sm text-ink"
+                >
+                  <option value="all">All Semesters</option>
+                  <option value="1">Semester 1</option>
+                  <option value="2">Semester 2</option>
+                  <option value="3">Semester 3</option>
+                </select>
+              )}
 
               {category === 'student_individual' ? (
                 <select
                   aria-label="Select Subject Section"
                   value={activeCourseId}
                   onChange={(e) => setSelectedCourseId(e.target.value)}
-                  className="md:col-span-4 px-3 py-2.5 rounded-xl bg-elevated border border-borderSubtle text-xs sm:text-sm text-ink"
+                  className={`${
+                    showSemesterFilter ? 'md:col-span-4' : 'md:col-span-5'
+                  } px-3 py-2.5 rounded-xl bg-elevated border border-borderSubtle text-xs sm:text-sm text-ink`}
                 >
-                  {(filteredCourseOfferings.length > 0
-                    ? filteredCourseOfferings
-                    : tierCourses
-                  ).map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.code} — {c.title} ({c.section})
-                    </option>
-                  ))}
+                  {filteredCourseOfferings.length === 0 ? (
+                    <option value="">No subjects for selected filter</option>
+                  ) : (
+                    filteredCourseOfferings.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.code} — {c.title} ({c.section})
+                      </option>
+                    ))
+                  )}
                 </select>
               ) : (
                 <select
                   aria-label="Select Subject Code"
                   value={activeSubjectCode}
                   onChange={(e) => setSelectedSubjectCode(e.target.value)}
-                  className="md:col-span-4 px-3 py-2.5 rounded-xl bg-elevated border border-borderSubtle text-xs sm:text-sm text-ink"
+                  className={`${
+                    showSemesterFilter ? 'md:col-span-4' : 'md:col-span-5'
+                  } px-3 py-2.5 rounded-xl bg-elevated border border-borderSubtle text-xs sm:text-sm text-ink`}
                 >
-                  {uniqueSubjects.map((s) => (
-                    <option key={s.code} value={s.code}>
-                      {s.code} — {s.title}
-                    </option>
-                  ))}
+                  {uniqueSubjects.length === 0 ? (
+                    <option value="">No subjects for selected filter</option>
+                  ) : (
+                    uniqueSubjects.map((s) => (
+                      <option key={s.code} value={s.code}>
+                        {s.code} — {s.title}
+                      </option>
+                    ))
+                  )}
                 </select>
               )}
             </>
@@ -540,7 +559,9 @@ export const LeaderboardPage: React.FC<{ role: 'student' | 'teacher' }> = ({
             <span className="inline-flex items-center gap-1.5 text-muted">
               <Filter className="w-3.5 h-3.5 text-blue-600" />
               Comparing teachers teaching comparable sections of{' '}
-              <strong className="text-ink">{activeSubjectCode}</strong>
+              <strong className="text-ink">
+                {activeSubjectCode || 'Selected Subject'}
+              </strong>
             </span>
 
             <div className="flex flex-wrap items-center gap-2">
