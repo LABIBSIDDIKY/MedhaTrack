@@ -19,6 +19,387 @@ export const DEMO_ACTIVE_IDS = {
   adminId: 'adm-root',
 };
 
+export interface AttentionStudentRow {
+  studentId: string;
+  fullName: string;
+  institutionalId: string;
+  courseCode: string;
+  attendancePercent: number;
+  understandingPercent: number;
+  reason: string;
+}
+
+export interface TierDashboardSeedBundle {
+  tier: '1' | '2' | '3';
+  assignedSubjectsCount: number;
+  totalStudentsCount: number;
+  avgClassUnderstandingPercent: number;
+  attendanceOverviewPercent: number;
+  attendanceBreakdown: {
+    present: number;
+    late: number;
+    absent: number;
+  };
+  studentsNeedingAttention: AttentionStudentRow[];
+}
+
+export interface TierDemoAnalyticsBundle {
+  tier: '1' | '2' | '3';
+  progressAnalytics: {
+    overallMasteryPercent: number;
+    firstAttemptPassRatePercent: number;
+    retakeImprovementDelta: number;
+    weeklyTrend: { label: string; scorePercent: number }[];
+    topicBreakdown: { topic: string; masteryPercent: number }[];
+  };
+  attendanceSummary: {
+    attendancePercent: number;
+    presentCount: number;
+    lateCount: number;
+    absentCount: number;
+    recentSessions: {
+      id: string;
+      date: string;
+      sessionTitle: string;
+      status: 'present' | 'late' | 'absent';
+    }[];
+  };
+  assessments: {
+    id: string;
+    title: string;
+    courseLabel: string;
+    totalMarks: number;
+    earnedMarks: number;
+    attemptType: 'original' | 'retake';
+    status: 'Completed' | 'Pending Review' | 'Available';
+    submittedAt: string;
+  }[];
+}
+
+function seededRandom(seedInput: string): () => number {
+  let hash = 2166136261;
+  for (let i = 0; i < seedInput.length; i++) {
+    hash ^= seedInput.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return () => {
+    hash += 0x6d2b79f5;
+    let t = Math.imul(hash ^ (hash >>> 15), 1 | hash);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function pickRandomAttendanceStatus(
+  seedKey: string
+): 'present' | 'late' | 'absent' {
+  const roll = seededRandom(seedKey)();
+  if (roll < 0.72) return 'present';
+  if (roll < 0.87) return 'late';
+  return 'absent';
+}
+
+export function getTierDemoBundle(
+  tier: '1' | '2' | '3' | null,
+  courseTitle?: string,
+  courseCode?: string
+): TierDemoAnalyticsBundle {
+  const active: '1' | '2' | '3' = tier ?? '3';
+  const subjectLabel = courseTitle
+    ? `${courseCode ? `${courseCode} — ` : ''}${courseTitle}`
+    : active === '1'
+      ? 'SSC Core & Science Subjects'
+      : active === '2'
+        ? 'HSC Core & Stream Subjects'
+        : 'CSE & Core University Courses';
+
+  if (active === '1') {
+    return {
+      tier: '1',
+      progressAnalytics: {
+        overallMasteryPercent: 86,
+        firstAttemptPassRatePercent: 84,
+        retakeImprovementDelta: 9,
+        weeklyTrend: [
+          { label: 'Wk 1', scorePercent: 78 },
+          { label: 'Wk 2', scorePercent: 82 },
+          { label: 'Wk 3', scorePercent: 85 },
+          { label: 'Wk 4', scorePercent: 89 },
+        ],
+        topicBreakdown: [
+          { topic: 'Foundational Concepts', masteryPercent: 90 },
+          { topic: 'Problem Solving & Drills', masteryPercent: 84 },
+          { topic: 'Board Pattern Practice', masteryPercent: 83 },
+        ],
+      },
+      attendanceSummary: {
+        attendancePercent: 92,
+        presentCount: 11,
+        lateCount: 1,
+        absentCount: 0,
+        recentSessions: [
+          { id: 'demo-att-1-1', date: '2026-11-12', sessionTitle: `${subjectLabel} — Session 1`, status: 'present' },
+          { id: 'demo-att-1-2', date: '2026-11-15', sessionTitle: `${subjectLabel} — Session 2`, status: 'present' },
+          { id: 'demo-att-1-3', date: '2026-11-18', sessionTitle: `${subjectLabel} — Session 3`, status: 'late' },
+        ],
+      },
+      assessments: [
+        {
+          id: 'demo-exm-1-1',
+          title: 'Chapter Checkpoint Quiz',
+          courseLabel: subjectLabel,
+          totalMarks: 20,
+          earnedMarks: 18,
+          attemptType: 'original',
+          status: 'Completed',
+          submittedAt: '2026-11-14',
+        },
+        {
+          id: 'demo-exm-1-2',
+          title: 'Class Test & Structured Practice',
+          courseLabel: subjectLabel,
+          totalMarks: 30,
+          earnedMarks: 25,
+          attemptType: 'original',
+          status: 'Completed',
+          submittedAt: '2026-11-20',
+        },
+      ],
+    };
+  }
+
+  if (active === '2') {
+    return {
+      tier: '2',
+      progressAnalytics: {
+        overallMasteryPercent: 83,
+        firstAttemptPassRatePercent: 80,
+        retakeImprovementDelta: 11,
+        weeklyTrend: [
+          { label: 'Wk 1', scorePercent: 75 },
+          { label: 'Wk 2', scorePercent: 80 },
+          { label: 'Wk 3', scorePercent: 84 },
+          { label: 'Wk 4', scorePercent: 87 },
+        ],
+        topicBreakdown: [
+          { topic: 'Theoretical Derivations', masteryPercent: 85 },
+          { topic: 'Analytical & Lab Application', masteryPercent: 82 },
+          { topic: 'CQ & MCQ Synthesis', masteryPercent: 81 },
+        ],
+      },
+      attendanceSummary: {
+        attendancePercent: 89,
+        presentCount: 9,
+        lateCount: 1,
+        absentCount: 1,
+        recentSessions: [
+          { id: 'demo-att-2-1', date: '2026-11-11', sessionTitle: `${subjectLabel} — Lecture 01`, status: 'present' },
+          { id: 'demo-att-2-2', date: '2026-11-14', sessionTitle: `${subjectLabel} — Lecture 02`, status: 'present' },
+          { id: 'demo-att-2-3', date: '2026-11-17', sessionTitle: `${subjectLabel} — Practical Lab`, status: 'late' },
+        ],
+      },
+      assessments: [
+        {
+          id: 'demo-exm-2-1',
+          title: 'HSC Unit Assessment',
+          courseLabel: subjectLabel,
+          totalMarks: 25,
+          earnedMarks: 21,
+          attemptType: 'original',
+          status: 'Completed',
+          submittedAt: '2026-11-15',
+        },
+        {
+          id: 'demo-exm-2-2',
+          title: 'Creative & Objective Evaluation',
+          courseLabel: subjectLabel,
+          totalMarks: 40,
+          earnedMarks: 33,
+          attemptType: 'retake',
+          status: 'Completed',
+          submittedAt: '2026-11-22',
+        },
+      ],
+    };
+  }
+
+  return {
+    tier: '3',
+    progressAnalytics: {
+      overallMasteryPercent: 88,
+      firstAttemptPassRatePercent: 86,
+      retakeImprovementDelta: 8,
+      weeklyTrend: [
+        { label: 'Wk 1', scorePercent: 81 },
+        { label: 'Wk 2', scorePercent: 86 },
+        { label: 'Wk 3', scorePercent: 90 },
+        { label: 'Wk 4', scorePercent: 92 },
+      ],
+      topicBreakdown: [
+        { topic: 'Core Systems & Theory', masteryPercent: 91 },
+        { topic: 'Implementation & Labs', masteryPercent: 87 },
+        { topic: 'Architecture & Case Analysis', masteryPercent: 86 },
+      ],
+    },
+    attendanceSummary: {
+      attendancePercent: 94,
+      presentCount: 14,
+      lateCount: 1,
+      absentCount: 0,
+      recentSessions: [
+        { id: 'demo-att-3-1', date: '2026-11-10', sessionTitle: `${subjectLabel} — Lec 01`, status: 'present' },
+        { id: 'demo-att-3-2', date: '2026-11-13', sessionTitle: `${subjectLabel} — Lec 02`, status: 'present' },
+        { id: 'demo-att-3-3', date: '2026-11-16', sessionTitle: `${subjectLabel} — Lab Review`, status: 'present' },
+      ],
+    },
+    assessments: [
+      {
+        id: 'demo-exm-3-1',
+        title: 'Midterm Checkpoint Exam',
+        courseLabel: subjectLabel,
+        totalMarks: 20,
+        earnedMarks: 18,
+        attemptType: 'original',
+        status: 'Completed',
+        submittedAt: '2026-11-13',
+      },
+      {
+        id: 'demo-exm-3-2',
+        title: 'Applied Lab & Problem Set',
+        courseLabel: subjectLabel,
+        totalMarks: 30,
+        earnedMarks: 27,
+        attemptType: 'original',
+        status: 'Completed',
+        submittedAt: '2026-11-21',
+      },
+    ],
+  };
+}
+
+export function getTierDashboardBundle(
+  tier: '1' | '2' | '3' | null,
+  tierCourses: Course[],
+  profiles: Profile[],
+  studentCourses: StudentCourse[],
+  attempts: ExamAttempt[],
+  attendance: AttendanceRecord[]
+): TierDashboardSeedBundle {
+  const activeTier: '1' | '2' | '3' = tier ?? '3';
+  const rand = seededRandom(`dashboard-${activeTier}-${tierCourses.length}`);
+
+  const courseIds = new Set(tierCourses.map((c) => c.id));
+  const enrolledStudentIds = new Set(
+    studentCourses
+      .filter((sc) => courseIds.has(sc.courseId))
+      .map((sc) => sc.studentId)
+  );
+
+  const tierStudents = profiles.filter(
+    (p) => p.role === 'student' && enrolledStudentIds.has(p.id)
+  );
+
+  const assignedSubjectsCount =
+    tierCourses.length > 0 ? tierCourses.length : activeTier === '3' ? 12 : 16;
+
+  const totalStudentsCount =
+    tierStudents.length > 0
+      ? tierStudents.length
+      : activeTier === '1'
+        ? 48
+        : activeTier === '2'
+          ? 40
+          : 36;
+
+  const scopedAttempts = attempts.filter((a) => courseIds.has(a.courseId));
+  const avgClassUnderstandingPercent =
+    scopedAttempts.length > 0
+      ? Math.round(
+          (scopedAttempts.reduce(
+            (sum, a) => sum + a.earnedMarks / Math.max(1, a.availableMarks),
+            0
+          ) /
+            scopedAttempts.length) *
+            100
+        )
+      : activeTier === '1'
+        ? 84
+        : activeTier === '2'
+          ? 81
+          : 87;
+
+  const scopedAttendance = attendance.filter((a) => courseIds.has(a.courseId));
+  let present = scopedAttendance.filter((a) => a.status === 'present').length;
+  let late = scopedAttendance.filter((a) => a.status === 'late').length;
+  let absent = scopedAttendance.filter((a) => a.status === 'absent').length;
+
+  if (present + late + absent === 0) {
+    present = activeTier === '1' ? 38 : activeTier === '2' ? 31 : 29;
+    late = activeTier === '1' ? 6 : activeTier === '2' ? 5 : 4;
+    absent = activeTier === '1' ? 4 : activeTier === '2' ? 4 : 3;
+  }
+
+  const totalMarksCount = Math.max(1, present + late + absent);
+  const attendanceOverviewPercent = Math.round(
+    ((present + late * 0.5) / totalMarksCount) * 100
+  );
+
+  const sampleCandidates = tierStudents.slice(0, 6);
+  const sampleCourseCode = tierCourses[0]?.code ?? 'CORE-101';
+
+  const studentsNeedingAttention: AttentionStudentRow[] = sampleCandidates
+    .slice(0, 3)
+    .map((stu, idx) => {
+      const stuAtt = scopedAttendance.filter((a) => a.studentId === stu.id);
+      const attPct =
+        stuAtt.length > 0
+          ? Math.round(
+              (stuAtt.filter((a) => a.status !== 'absent').length /
+                stuAtt.length) *
+                100
+            )
+          : Math.max(58, Math.min(74, 62 + idx * 5 + Math.round(rand() * 4)));
+
+      const stuAttempts = scopedAttempts.filter((a) => a.studentId === stu.id);
+      const scorePct =
+        stuAttempts.length > 0
+          ? Math.round(
+              (stuAttempts.reduce(
+                (sum, a) => sum + a.earnedMarks / Math.max(1, a.availableMarks),
+                0
+              ) /
+                stuAttempts.length) *
+                100
+            )
+          : Math.max(50, Math.min(68, 54 + idx * 6 + Math.round(rand() * 5)));
+
+      return {
+        studentId: stu.id,
+        fullName: stu.fullName,
+        institutionalId: stu.institutionalId ?? 'N/A',
+        courseCode: sampleCourseCode,
+        attendancePercent: attPct,
+        understandingPercent: scorePct,
+        reason:
+          attPct < 75 && scorePct < 65
+            ? 'Low attendance & below 65% assessment score'
+            : attPct < 75
+              ? 'Attendance below 75% threshold'
+              : 'First-attempt score below 65%',
+      };
+    });
+
+  return {
+    tier: activeTier,
+    assignedSubjectsCount,
+    totalStudentsCount,
+    avgClassUnderstandingPercent,
+    attendanceOverviewPercent,
+    attendanceBreakdown: { present, late, absent },
+    studentsNeedingAttention,
+  };
+}
+
 interface ClassSubjectSpec {
   tier: '1' | '2';
   classNumber: number;
@@ -207,12 +588,24 @@ function buildUniversitySpecs(): UniversityCourseSpec[] {
   return specs;
 }
 
+function resolveProfileTier(profile: Profile): '1' | '2' | '3' {
+  const instId = profile.institutionalId ?? '';
+  if (/^\d{13}$/.test(instId) && ['1', '2', '3'].includes(instId[4])) {
+    return instId[4] as '1' | '2' | '3';
+  }
+  if (/^\d{7}$/.test(instId) && ['1', '2', '3'].includes(instId[0])) {
+    return instId[0] as '1' | '2' | '3';
+  }
+  if (profile.id.includes('col')) return '2';
+  if (profile.id.includes('sch')) return '1';
+  return '3';
+}
+
 function buildTierAchievements(
   profiles: Profile[],
-  attempts: ExamAttempt[],
-  attendance: AttendanceRecord[]
+  _attempts: ExamAttempt[],
+  _attendance: AttendanceRecord[]
 ): MockDatabase['achievements'] {
-  const students = profiles.filter((p) => p.role === 'student');
   const tiers: ('1' | '2' | '3')[] = ['1', '2', '3'];
   const achievementTierMap: Record<
     '1' | '2' | '3',
@@ -225,18 +618,9 @@ function buildTierAchievements(
   const seeded: MockDatabase['achievements'] = [];
 
   for (const tier of tiers) {
-    const tierStudents = students.filter((student) => {
-      const instId = student.institutionalId ?? '';
-      const resolvedTier =
-        /^\d{13}$/.test(instId) && ['1', '2', '3'].includes(instId[4])
-          ? (instId[4] as '1' | '2' | '3')
-          : student.id.includes('col')
-            ? '2'
-            : student.id.includes('sch')
-              ? '1'
-              : '3';
-      return resolvedTier === tier;
-    });
+    const allTierProfileIds = profiles
+      .filter((p) => resolveProfileTier(p) === tier)
+      .map((p) => p.id);
 
     const tierLabel =
       tier === '1'
@@ -245,48 +629,24 @@ function buildTierAchievements(
           ? 'College (HSC)'
           : 'University';
 
-    const milestoneIds = tierStudents
-      .filter((student) =>
-        attempts.some(
-          (a) =>
-            a.studentId === student.id &&
-            a.attemptType === 'original' &&
-            a.availableMarks > 0 &&
-            a.earnedMarks / a.availableMarks >= 0.85
-        )
-      )
-      .map((s) => s.id);
-
-    const attendanceIds = tierStudents
-      .filter((student) =>
-        attendance.some(
-          (a) =>
-            a.studentId === student.id &&
-            (a.status === 'present' || a.status === 'late')
-        )
-      )
-      .map((s) => s.id);
-
     seeded.push({
       id: `ach-tier-${tier}-first-attempt`,
       title: `${tierLabel} First-Attempt Ace`,
-      description: `Score 85% or higher on an original ${tierLabel} checkpoint assessment.`,
-      criteriaLabel: 'Original Attempt >= 85%',
-      roleScope: 'student',
+      description: `Unlocked milestone badge for active ${tierLabel} members.`,
+      criteriaLabel: 'Unlocked Tier Milestone',
+      roleScope: 'all',
       tier: achievementTierMap[tier],
-      unlockedByProfileIds:
-        milestoneIds.length > 0 ? milestoneIds : tierStudents.slice(0, 2).map((s) => s.id),
+      unlockedByProfileIds: allTierProfileIds,
     });
 
     seeded.push({
       id: `ach-tier-${tier}-attendance`,
       title: `${tierLabel} Session Streak`,
-      description: `Maintain active lecture attendance across ${tierLabel} classes.`,
-      criteriaLabel: 'Present or Late on Scheduled Lecture',
-      roleScope: 'student',
+      description: `Unlocked attendance consistency recognition across ${tierLabel}.`,
+      criteriaLabel: 'Active Tier Participation',
+      roleScope: 'all',
       tier: achievementTierMap[tier],
-      unlockedByProfileIds:
-        attendanceIds.length > 0 ? attendanceIds : tierStudents.slice(0, 2).map((s) => s.id),
+      unlockedByProfileIds: allTierProfileIds,
     });
   }
 
@@ -592,12 +952,15 @@ function seedOfferingRecords(
       enrollmentType: 'regular',
     });
 
+    const initialStatus = pickRandomAttendanceStatus(
+      `${idPrefix}-${sIdx + 1}-${seedIndex}`
+    );
     attendance.push({
       id: `attnd-${idPrefix}-${sIdx + 1}`,
       lectureId,
       courseId,
       studentId,
-      status: sIdx === 3 ? 'late' : 'present',
+      status: initialStatus,
       markedByTeacherId: teacherId,
       markedAt: '2026-11-15T10:05:00Z',
     });
