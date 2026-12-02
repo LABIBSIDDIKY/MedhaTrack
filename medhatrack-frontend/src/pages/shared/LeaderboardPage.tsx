@@ -157,15 +157,16 @@ export const LeaderboardPage: React.FC<{ role: 'student' | 'teacher' }> = ({
         if (yearFilter !== 'all') {
           if (yearFilter.startsWith('class-')) {
             const targetClass = Number(yearFilter.replace('class-', ''));
-            const sectionOrDeptMatch =
-              new RegExp(`\\bclass\\s*0?${targetClass}\\b`, 'i').test(
-                c.section
-              ) ||
-              new RegExp(`\\bclass\\s*0?${targetClass}\\b`, 'i').test(
-                c.department
-              );
-            const catalogMatch = c.catalogYear === targetClass;
-            if (!sectionOrDeptMatch && !catalogMatch) return false;
+            const classRegex = new RegExp(`\\bclass\\s*0?${targetClass}\\b`, 'i');
+            const codeSuffixMatch = new RegExp(`-C${targetClass}\\b`, 'i').test(
+              c.code
+            );
+            const textMatch =
+              classRegex.test(c.offeringTerm) ||
+              classRegex.test(c.department) ||
+              classRegex.test(c.section);
+
+            if (!textMatch && !codeSuffixMatch) return false;
           } else if (yearFilter.startsWith('year-')) {
             const targetYear = Number(
               yearFilter.replace('year-', '')
