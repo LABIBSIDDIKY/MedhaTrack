@@ -116,10 +116,10 @@ export const PrototypeStoreProvider: React.FC<{ children: React.ReactNode }> = (
   children,
 }) => {
   const [db, setDb] = useState<MockDatabase>(() => cloneInitialDb());
-  const [activeStudentId, setActiveStudentId] = useState<string>(
+  const [activeStudentId, setActiveStudentIdRaw] = useState<string>(
     DEMO_ACTIVE_IDS.studentId
   );
-  const [activeTeacherId, setActiveTeacherId] = useState<string>(
+  const [activeTeacherId, setActiveTeacherIdRaw] = useState<string>(
     DEMO_ACTIVE_IDS.teacherId
   );
   const [activeAdminId, setActiveAdminId] = useState<string>(
@@ -136,6 +136,50 @@ export const PrototypeStoreProvider: React.FC<{ children: React.ReactNode }> = (
     );
   }, [db.profiles, activeStudentId, activeTeacherId]);
 
+  const setActiveStudentId = (id: string) => {
+    setActiveStudentIdRaw(id);
+    const studentProfile = db.profiles.find((p) => p.id === id);
+    const tier = getTierFromInstitutionalId(studentProfile?.institutionalId);
+    if (tier) {
+      const currentTeacher = db.profiles.find((p) => p.id === activeTeacherId);
+      const currentTeacherTier = getTierFromInstitutionalId(
+        currentTeacher?.institutionalId
+      );
+      if (currentTeacherTier !== tier) {
+        const matchingTeacher = db.profiles.find(
+          (p) =>
+            p.role === 'teacher' &&
+            getTierFromInstitutionalId(p.institutionalId) === tier
+        );
+        if (matchingTeacher) {
+          setActiveTeacherIdRaw(matchingTeacher.id);
+        }
+      }
+    }
+  };
+
+  const setActiveTeacherId = (id: string) => {
+    setActiveTeacherIdRaw(id);
+    const teacherProfile = db.profiles.find((p) => p.id === id);
+    const tier = getTierFromInstitutionalId(teacherProfile?.institutionalId);
+    if (tier) {
+      const currentStudent = db.profiles.find((p) => p.id === activeStudentId);
+      const currentStudentTier = getTierFromInstitutionalId(
+        currentStudent?.institutionalId
+      );
+      if (currentStudentTier !== tier) {
+        const matchingStudent = db.profiles.find(
+          (p) =>
+            p.role === 'student' &&
+            getTierFromInstitutionalId(p.institutionalId) === tier
+        );
+        if (matchingStudent) {
+          setActiveStudentIdRaw(matchingStudent.id);
+        }
+      }
+    }
+  };
+
   const loginByInstitutionalId = (institutionalId: string) => {
     const cleaned = institutionalId.trim();
     const matched = db.profiles.find((p) => p.institutionalId === cleaned);
@@ -144,7 +188,7 @@ export const PrototypeStoreProvider: React.FC<{ children: React.ReactNode }> = (
     const tier = getTierFromInstitutionalId(matched.institutionalId);
 
     if (matched.role === 'student') {
-      setActiveStudentId(matched.id);
+      setActiveStudentIdRaw(matched.id);
       if (tier) {
         const matchingTeacher = db.profiles.find(
           (p) =>
@@ -152,11 +196,11 @@ export const PrototypeStoreProvider: React.FC<{ children: React.ReactNode }> = (
             getTierFromInstitutionalId(p.institutionalId) === tier
         );
         if (matchingTeacher) {
-          setActiveTeacherId(matchingTeacher.id);
+          setActiveTeacherIdRaw(matchingTeacher.id);
         }
       }
     } else if (matched.role === 'teacher') {
-      setActiveTeacherId(matched.id);
+      setActiveTeacherIdRaw(matched.id);
       if (tier) {
         const matchingStudent = db.profiles.find(
           (p) =>
@@ -164,7 +208,7 @@ export const PrototypeStoreProvider: React.FC<{ children: React.ReactNode }> = (
             getTierFromInstitutionalId(p.institutionalId) === tier
         );
         if (matchingStudent) {
-          setActiveStudentId(matchingStudent.id);
+          setActiveStudentIdRaw(matchingStudent.id);
         }
       }
     } else if (matched.role === 'admin') {
@@ -476,8 +520,8 @@ export const PrototypeStoreProvider: React.FC<{ children: React.ReactNode }> = (
 
   const resetPrototypeData = () => {
     setDb(cloneInitialDb());
-    setActiveStudentId(DEMO_ACTIVE_IDS.studentId);
-    setActiveTeacherId(DEMO_ACTIVE_IDS.teacherId);
+    setActiveStudentIdRaw(DEMO_ACTIVE_IDS.studentId);
+    setActiveTeacherIdRaw(DEMO_ACTIVE_IDS.teacherId);
     setActiveAdminId(DEMO_ACTIVE_IDS.adminId);
   };
 

@@ -383,9 +383,11 @@ function seedOfferingRecords(
   const tFirst = TEACHER_FIRST_NAMES[seedIndex % TEACHER_FIRST_NAMES.length].trim();
   const tLast = TEACHER_LAST_NAMES[(seedIndex * 3) % TEACHER_LAST_NAMES.length];
   const teacherId = `tch-${idPrefix}`;
-  const groupCode = String((seedIndex % 90) + 10);
-  const serialCode = String(1000 + (seedIndex % 8999));
-  const teacherInstId = `${tier}00L${groupCode}${serialCode}`;
+
+  // Pure 7-digit Teacher ID: index 0 is tier ('1' | '2' | '3')
+  const blockCode = String(100 + (seedIndex % 900));
+  const serialCode = String(100 + ((seedIndex * 7) % 900));
+  const teacherInstId = `${tier}${blockCode}${serialCode}`;
 
   if (!existingProfileIds.has(teacherId)) {
     profiles.push({
@@ -474,7 +476,13 @@ function seedOfferingRecords(
     const sFirst = STUDENT_FIRST_NAMES[(seedIndex * 4 + sIdx) % STUDENT_FIRST_NAMES.length];
     const sLast = TEACHER_LAST_NAMES[(seedIndex + sIdx) % TEACHER_LAST_NAMES.length];
     const studentId = `stu-${idPrefix}-${sIdx + 1}`;
-    const studentInstId = `${String(2025 + (seedIndex % 2))}L${tier}${String(1000000 + ((seedIndex * 13 + sIdx) % 8999999))}`;
+
+    // Pure 13-digit Student ID: 4-digit year + tier at index 4 + 8-digit serial
+    const yearPrefix = String(2025 + (seedIndex % 2));
+    const studentSerial = String(
+      10000000 + ((seedIndex * 13 + sIdx) % 89999999)
+    );
+    const studentInstId = `${yearPrefix}${tier}${studentSerial}`;
 
     if (!existingProfileIds.has(studentId)) {
       profiles.push({
