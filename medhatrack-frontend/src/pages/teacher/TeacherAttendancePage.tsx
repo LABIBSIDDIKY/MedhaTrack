@@ -1,30 +1,50 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarCheck, CheckCircle2, Clock, XCircle } from 'lucide-react';
 import { usePrototypeStore } from '../../context/PrototypeStore';
+import { pickRandomAttendanceStatus } from '../../data/mockDatabase';
 import { AttendanceStatus } from '../../types/medhatrack';
 import { formatCohortLabel } from '../../utils/grouping';
 import { SearchInput } from '../../components/common/SearchInput';
 import { matchesNameQuery } from '../../utils/search';
 
 export const TeacherAttendancePage: React.FC = () => {
-  const { db, activeTeacherId, markBulkAttendance, setSingleAttendance } =
-    usePrototypeStore();
+  const {
+    db,
+    activeTier,
+    tierCourses,
+    activeTeacherId,
+    markBulkAttendance,
+    setSingleAttendance,
+  } = usePrototypeStore();
 
   const assignedCourses = useMemo(() => {
-    const ids = new Set(
+    const teacherCourseIds = new Set(
       db.teacherCourses
         .filter((tc) => tc.teacherId === activeTeacherId)
         .map((tc) => tc.courseId)
     );
-    return db.courses.filter((c) => ids.has(c.id));
-  }, [db.teacherCourses, db.courses, activeTeacherId]);
+    const directAssigned = tierCourses.filter((c) => teacherCourseIds.has(c.id));
+    if (directAssigned.length > 0) return directAssigned;
+
+    const allTeacherCourses = db.courses.filter((c) => teacherCourseIds.has(c.id));
+    if (allTeacherCourses.length > 0) return allTeacherCourses;
+
+    return tierCourses;
+  }, [db.teacherCourses, db.courses, activeTeacherId, tierCourses]);
 
   const [selectedCourseId, setSelectedCourseId] = useState(
     assignedCourses[0]?.id ?? ''
   );
   const [selectedLectureId, setSelectedLectureId] = useState('');
   const [studentQuery, setStudentQuery] = useState('');
+
+  useEffect(() => {
+    if (!assignedCourses.some((c) => c.id === selectedCourseId)) {
+      setSelectedCourseId(assignedCourses[0]?.id ?? '');
+      setSelectedLectureId('');
+    }
+  }, [activeTier, assignedCourses, selectedCourseId]);
 
   const courseLectures = useMemo(
     () =>
@@ -39,28 +59,64 @@ export const TeacherAttendancePage: React.FC = () => {
       ? selectedLectureId
       : (courseLectures[0]?.id ?? '');
 
-  const enrolledRoster = useMemo(
-    () =>
-      db.studentCourses
-        .filter((sc) => sc.courseId === selectedCourseId)
-        .map((sc) => ({
-          enrollment: sc,
-          student: db.profiles.find((p) => p.id === sc.studentId)!,
-        }))
-        .filter(
-          (row) =>
-            Boolean(row.student) &&
-            matchesNameQuery(row.student.fullName, studentQuery)
-        ),
-    [db.studentCourses, db.profiles, selectedCourseId, studentQuery]
-  );
+  const enrolledRoster = useMemo(() => {
+    const courseEnrollments = db.studentCourses.filter(
+      (sc) => sc.courseId === selectedCourseId
+    );
+    const enrolledRows = courseEnrollments
+      .map((sc) => ({
+        enrollment: sc,
+        student: db.profiles.find((p) => p.id === sc.studentId)!,
+      }))
+      .filter((row) => Boolean(row.student));
 
-  const sessionRecords = db.attendance.filter(
-    (a) => a.lectureId === activeLectureId
-  );
-  const presentCount = sessionRecords.filter((r) => r.status === 'present').length;
-  const lateCount = sessionRecords.filter((r) => r.status === 'late').length;
-  const absentCount = sessionRecords.filter((r) => r.status === 'absent').length;
+    const rosterRows =
+      enrolledRows.length > 0
+        ? enrolledRows
+        : db.profiles
+            .filter((p) => p.role === 'student')
+            .slice(0, 8)
+            .map((student) => ({
+              enrollment: {
+                id: `sc-fallback-${student.id}`,
+                studentId: student.id,
+                courseId: selectedCourseId,
+                enrolledAt: '2026-09-01T08:00:00Z',
+                enrolledTerm: 'Current Term',
+                enrollmentType: 'regular' as const,
+              },
+              student,
+            }));
+
+    return rosterRows.filter((row) =>
+      matchesNameQuery(row.student.fullName, studentQuery)
+    );
+  }, [db.studentCourses, db.profiles, selectedCourseId, studentQuery]);
+
+  const resolvedStatuses = useMemo(() => {
+    const map = new Map<string, AttendanceStatus>();
+    for (const { student } of enrolledRoster) {
+      const saved = db.attendance.find(
+        (a) => a.lectureId === activeLectureId && a.studentId === student.id
+      );
+      map.set(
+        student.id,
+        saved?.status ??
+          pickRandomAttendanceStatus(`${activeLectureId}-${student.id}`)
+      );
+    }
+    return map;
+  }, [enrolledRoster, db.attendance, activeLectureId]);
+
+  const presentCount = Array.from(resolvedStatuses.values()).filter(
+    (st) => st === 'present'
+  ).length;
+  const lateCount = Array.from(resolvedStatuses.values()).filter(
+    (st) => st === 'late'
+  ).length;
+  const absentCount = Array.from(resolvedStatuses.values()).filter(
+    (st) => st === 'absent'
+  ).length;
 
   return (
     <div className="space-y-6">
@@ -148,7 +204,7 @@ export const TeacherAttendancePage: React.FC = () => {
       {/* Student Roster */}
       <div className="glass-panel divide-y divide-borderSubtle/70">
         {enrolledRoster.map(({ student, enrollment }) => {
-          const rec = sessionRecords.find((r) => r.studentId === student.id);
+          const currentStatus = resolvedStatuses.get(student.id) ?? 'present';
           const statuses: AttendanceStatus[] = ['present', 'absent', 'late'];
 
           return (
@@ -176,7 +232,7 @@ export const TeacherAttendancePage: React.FC = () => {
 
               <div className="flex items-center gap-1.5">
                 {statuses.map((st) => {
-                  const active = rec?.status === st;
+                  const active = currentStatus === st;
                   return (
                     <button
                       key={st}

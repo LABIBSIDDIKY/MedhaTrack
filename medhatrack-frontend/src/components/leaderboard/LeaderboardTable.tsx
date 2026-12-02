@@ -1,13 +1,17 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { ArrowDown, ArrowUp, Minus } from 'lucide-react';
-import { LeaderboardEntry, TeacherSubjectRankEntry } from '../../types/medhatrack';
+import {
+  LeaderboardEntry,
+  TeacherSubjectRankEntry,
+} from '../../types/medhatrack';
 import { MOTION_TRANSITIONS } from '../../utils/motion';
 
 interface LeaderboardTableProps {
   entries: Array<LeaderboardEntry | TeacherSubjectRankEntry>;
   highlightProfileId?: string;
   showSectionColumn?: boolean;
+  emptyMessage?: string;
 }
 
 function isTeacherSubjectEntry(
@@ -20,11 +24,12 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
   entries,
   highlightProfileId,
   showSectionColumn = false,
+  emptyMessage = 'No qualifying standings available for this filter yet.',
 }) => {
   if (entries.length === 0) {
     return (
       <div className="glass-panel p-8 text-center text-sm text-muted">
-        No qualifying standings available for this filter yet.
+        {emptyMessage}
       </div>
     );
   }

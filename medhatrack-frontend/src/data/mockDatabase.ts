@@ -633,25 +633,89 @@ function buildTierAchievements(
           ? 'College (HSC)'
           : 'University';
 
-    seeded.push({
-      id: `ach-tier-${tier}-student-milestone`,
-      title: `${tierLabel} First-Attempt Ace`,
-      description: `Unlocked milestone badge for all ${tierLabel} students.`,
-      criteriaLabel: 'Unlocked Tier Milestone',
-      roleScope: 'student',
-      tier: achievementTierMap[tier],
-      unlockedByProfileIds: studentIds,
-    });
+    const studentMilestones: {
+      suffix: string;
+      title: string;
+      description: string;
+      criteriaLabel: string;
+      medal: MockDatabase['achievements'][number]['tier'];
+    }[] = [
+      {
+        suffix: 'first-attempt-ace',
+        title: `${tierLabel} First-Attempt Ace`,
+        description: `Completed first-attempt checkpoints with strong mastery in ${tierLabel}.`,
+        criteriaLabel: 'First-Attempt Checkpoint Milestone',
+        medal: achievementTierMap[tier],
+      },
+      {
+        suffix: 'session-streak',
+        title: `${tierLabel} Session Streak`,
+        description: `Maintained steady lecture attendance across ${tierLabel} classes.`,
+        criteriaLabel: 'Consistent Session Attendance',
+        medal: 'bronze',
+      },
+      {
+        suffix: 'retake-improver',
+        title: `${tierLabel} Growth & Retake Mastery`,
+        description: `Demonstrated topic mastery and steady improvement in ${tierLabel}.`,
+        criteriaLabel: 'Assessment Mastery & Growth',
+        medal: achievementTierMap[tier],
+      },
+      {
+        suffix: 'honor-scholar',
+        title: `${tierLabel} Honor Scholar`,
+        description: `Active scholar milestone across ${tierLabel} subjects and labs.`,
+        criteriaLabel: 'Active Tier Scholar',
+        medal: tier === '3' ? 'platinum' : 'gold',
+      },
+    ];
 
-    seeded.push({
-      id: `ach-tier-${tier}-teacher-milestone`,
-      title: `${tierLabel} Instructional Excellence`,
-      description: `Unlocked milestone badge for all ${tierLabel} faculty members.`,
-      criteriaLabel: 'Active Tier Faculty',
-      roleScope: 'teacher',
-      tier: achievementTierMap[tier],
-      unlockedByProfileIds: teacherIds,
-    });
+    for (const m of studentMilestones) {
+      seeded.push({
+        id: `ach-tier-${tier}-stu-${m.suffix}`,
+        title: m.title,
+        description: m.description,
+        criteriaLabel: m.criteriaLabel,
+        roleScope: 'student',
+        tier: m.medal,
+        unlockedByProfileIds: studentIds,
+      });
+    }
+
+    const teacherMilestones: {
+      suffix: string;
+      title: string;
+      description: string;
+      criteriaLabel: string;
+      medal: MockDatabase['achievements'][number]['tier'];
+    }[] = [
+      {
+        suffix: 'instructional-lead',
+        title: `${tierLabel} Instructional Excellence`,
+        description: `Delivered structured sessions and notes across ${tierLabel}.`,
+        criteriaLabel: 'Active Tier Faculty',
+        medal: achievementTierMap[tier],
+      },
+      {
+        suffix: 'attendance-mentor',
+        title: `${tierLabel} Attendance & Feedback Mentor`,
+        description: `Maintained timely attendance logs and assessment reviews in ${tierLabel}.`,
+        criteriaLabel: 'Attendance & Grading Mentorship',
+        medal: 'silver',
+      },
+    ];
+
+    for (const tm of teacherMilestones) {
+      seeded.push({
+        id: `ach-tier-${tier}-tch-${tm.suffix}`,
+        title: tm.title,
+        description: tm.description,
+        criteriaLabel: tm.criteriaLabel,
+        roleScope: 'teacher',
+        tier: tm.medal,
+        unlockedByProfileIds: teacherIds,
+      });
+    }
   }
 
   return seeded;

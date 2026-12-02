@@ -1,42 +1,82 @@
 import React, { useMemo } from 'react';
 import { CalendarCheck, CheckCircle2, Clock, XCircle } from 'lucide-react';
 import { usePrototypeStore } from '../../context/PrototypeStore';
+import { getTierDemoBundle } from '../../data/mockDatabase';
 import { calculateAttendanceSummary } from '../../utils/metrics';
 import { StatCard } from '../../components/common/MetricPrimitives';
 
 export const StudentAttendancePage: React.FC = () => {
-  const { db, activeStudentId } = usePrototypeStore();
+  const { db, activeTier, tierCourses, activeStudentId } = usePrototypeStore();
   const lateWeight = db.institutionSettings.lateAttendanceWeight;
+
+  const tierCourseIds = useMemo(
+    () => new Set(tierCourses.map((c) => c.id)),
+    [tierCourses]
+  );
 
   const myRecords = useMemo(
     () =>
       db.attendance
-        .filter((a) => a.studentId === activeStudentId)
+        .filter(
+          (a) => a.studentId === activeStudentId && tierCourseIds.has(a.courseId)
+        )
         .sort((a, b) => b.markedAt.localeCompare(a.markedAt)),
-    [db.attendance, activeStudentId]
-  );
-
-  const overall = useMemo(
-    () => calculateAttendanceSummary(myRecords, lateWeight),
-    [myRecords, lateWeight]
+    [db.attendance, activeStudentId, tierCourseIds]
   );
 
   const enrolledCourses = useMemo(() => {
     const ids = new Set(
       db.studentCourses
-        .filter((sc) => sc.studentId === activeStudentId)
+        .filter(
+          (sc) => sc.studentId === activeStudentId && tierCourseIds.has(sc.courseId)
+        )
         .map((sc) => sc.courseId)
     );
-    return db.courses.filter((c) => ids.has(c.id));
-  }, [db.studentCourses, db.courses, activeStudentId]);
+    const matching = db.courses.filter((c) => ids.has(c.id));
+    return matching.length > 0 ? matching : tierCourses.slice(0, 4);
+  }, [db.studentCourses, db.courses, activeStudentId, tierCourseIds]);
+
+  const demoBundle = useMemo(
+    () =>
+      getTierDemoBundle(
+        activeTier,
+        enrolledCourses[0]?.title,
+        enrolledCourses[0]?.code
+      ),
+    [activeTier, enrolledCourses]
+  );
+
+  const isUsingDemoFallback = myRecords.length === 0;
+
+  const overall = useMemo(() => {
+    if (!isUsingDemoFallback) {
+      return calculateAttendanceSummary(myRecords, lateWeight);
+    }
+    const { presentCount, lateCount, absentCount, attendancePercent } =
+      demoBundle.attendanceSummary;
+    return {
+      total: presentCount + lateCount + absentCount,
+      present: presentCount,
+      late: lateCount,
+      absent: absentCount,
+      attendedRate: attendancePercent,
+    };
+  }, [isUsingDemoFallback, myRecords, lateWeight, demoBundle.attendanceSummary]);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold text-ink">Attendance Tracker</h1>
-        <p className="text-sm text-muted mt-1">
-          Recorded per student and per lecture (Present = 1.0, Late = {lateWeight}, Absent = 0).
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-extrabold text-ink">Attendance Tracker</h1>
+          <p className="text-sm text-muted mt-1">
+            Recorded per student and per lecture (Present = 1.0, Late = {lateWeight}, Absent = 0).
+          </p>
+        </div>
+        {isUsingDemoFallback && (
+          <span className="px-3 py-1 rounded-full text-xs font-bold bg-blue-500/12 text-blue-600 dark:text-brand-300 border border-blue-200 dark:border-brand-500/30">
+            Sample Demo Data
+          </span>
+        )}
       </div>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -71,7 +111,20 @@ export const StudentAttendancePage: React.FC = () => {
       <div className="grid md:grid-cols-2 gap-4">
         {enrolledCourses.map((course) => {
           const records = myRecords.filter((r) => r.courseId === course.id);
-          const summary = calculateAttendanceSummary(records, lateWeight);
+          const summary =
+            records.length > 0
+              ? calculateAttendanceSummary(records, lateWeight)
+              : {
+                  total:
+                    demoBundle.attendanceSummary.presentCount +
+                    demoBundle.attendanceSummary.lateCount +
+                    demoBundle.attendanceSummary.absentCount,
+                  present: demoBundle.attendanceSummary.presentCount,
+                  late: demoBundle.attendanceSummary.lateCount,
+                  absent: demoBundle.attendanceSummary.absentCount,
+                  attendedRate: demoBundle.attendanceSummary.attendancePercent,
+                };
+
           return (
             <div key={course.id} className="glass-panel p-5 space-y-3">
               <div className="flex items-center justify-between">
@@ -118,37 +171,70 @@ export const StudentAttendancePage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-borderSubtle/70">
-              {myRecords.map((rec) => {
-                const course = db.courses.find((c) => c.id === rec.courseId);
-                const lecture = db.lectures.find((l) => l.id === rec.lectureId);
-                const badgeClass =
-                  rec.status === 'present'
-                    ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
-                    : rec.status === 'late'
-                      ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/30'
-                      : 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/30';
+              {!isUsingDemoFallback
+                ? myRecords.map((rec) => {
+                    const course = db.courses.find((c) => c.id === rec.courseId);
+                    const lecture = db.lectures.find(
+                      (l) => l.id === rec.lectureId
+                    );
+                    const badgeClass =
+                      rec.status === 'present'
+                        ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
+                        : rec.status === 'late'
+                          ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/30'
+                          : 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/30';
 
-                return (
-                  <tr key={rec.id} className="hover:bg-elevated/50">
-                    <td className="px-5 py-3 font-semibold text-ink">
-                      {course?.code} — {course?.title}
-                    </td>
-                    <td className="px-5 py-3 text-muted">
-                      Lecture #{lecture?.lectureNumber}: {lecture?.title}
-                    </td>
-                    <td className="px-5 py-3 text-xs text-muted">
-                      {lecture?.scheduledDate}
-                    </td>
-                    <td className="px-5 py-3 text-right">
-                      <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold capitalize border ${badgeClass}`}
-                      >
-                        {rec.status}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
+                    return (
+                      <tr key={rec.id} className="hover:bg-elevated/50">
+                        <td className="px-5 py-3 font-semibold text-ink">
+                          {course?.code} — {course?.title}
+                        </td>
+                        <td className="px-5 py-3 text-muted">
+                          Lecture #{lecture?.lectureNumber}: {lecture?.title}
+                        </td>
+                        <td className="px-5 py-3 text-xs text-muted">
+                          {lecture?.scheduledDate}
+                        </td>
+                        <td className="px-5 py-3 text-right">
+                          <span
+                            className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold capitalize border ${badgeClass}`}
+                          >
+                            {rec.status}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })
+                : demoBundle.attendanceSummary.recentSessions.map((session) => {
+                    const badgeClass =
+                      session.status === 'present'
+                        ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
+                        : session.status === 'late'
+                          ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/30'
+                          : 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/30';
+
+                    return (
+                      <tr key={session.id} className="hover:bg-elevated/50">
+                        <td className="px-5 py-3 font-semibold text-ink">
+                          {enrolledCourses[0]?.code ?? 'DEMO'} —{' '}
+                          {enrolledCourses[0]?.title ?? 'Active Tier Subject'}
+                        </td>
+                        <td className="px-5 py-3 text-muted">
+                          {session.sessionTitle}
+                        </td>
+                        <td className="px-5 py-3 text-xs text-muted">
+                          {session.date}
+                        </td>
+                        <td className="px-5 py-3 text-right">
+                          <span
+                            className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold capitalize border ${badgeClass}`}
+                          >
+                            {session.status}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
             </tbody>
           </table>
         </div>
