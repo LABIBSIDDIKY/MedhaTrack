@@ -49,6 +49,25 @@ function getCourseTier(
   const course = courses.find((c) => c.id === courseId);
   if (!course) return null;
 
+  const termLower = course.offeringTerm.toLowerCase();
+  const deptLower = course.department.toLowerCase();
+
+  if (
+    termLower.includes('ssc') ||
+    deptLower.startsWith('school') ||
+    /-c([1-9]|10)\b/i.test(course.code)
+  ) {
+    return '1';
+  }
+
+  if (
+    termLower.includes('hsc') ||
+    deptLower.startsWith('college') ||
+    /-c(11|12)\b/i.test(course.code)
+  ) {
+    return '2';
+  }
+
   const assignedTeacher = teacherCourses
     .filter((tc) => tc.courseId === courseId)
     .map((tc) => profiles.find((p) => p.id === tc.teacherId))
@@ -58,10 +77,6 @@ function getCourseTier(
     return getTierFromInstitutionalId(assignedTeacher.institutionalId);
   }
 
-  const termLower = course.offeringTerm.toLowerCase();
-  const deptLower = course.department.toLowerCase();
-  if (termLower.includes('ssc') || deptLower.startsWith('school')) return '1';
-  if (termLower.includes('hsc') || deptLower.startsWith('college')) return '2';
   return '3';
 }
 
@@ -120,15 +135,15 @@ export const LeaderboardPage: React.FC<{ role: 'student' | 'teacher' }> = ({
     useState<TeacherRankSortField>('rank');
   const [teacherSortDir, setTeacherSortDir] = useState<SortDirection>('asc');
 
-  // School ('1') and College ('2') do not use semesters
-  const isSchoolOrCollege = activeTier === '1' || activeTier === '2';
-  const showSemesterFilter = !isSchoolOrCollege && !yearFilter.startsWith('class-');
+  const isClassSelected = yearFilter.startsWith('class-');
+  const isSemesterAvailable =
+    !isClassSelected && (activeTier === '3' || !activeTier);
 
   useEffect(() => {
-    if (!showSemesterFilter && semesterFilter !== 'all') {
+    if (!isSemesterAvailable && semesterFilter !== 'all') {
       setSemesterFilter('all');
     }
-  }, [showSemesterFilter, semesterFilter]);
+  }, [isSemesterAvailable, semesterFilter]);
 
   const visibility = db.institutionSettings.teacherLeaderboardStudentVisibility;
   const isTeacherBoard =
@@ -182,20 +197,34 @@ export const LeaderboardPage: React.FC<{ role: 'student' | 'teacher' }> = ({
             const targetYear = Number(
               yearFilter.replace('year-', '')
             ) as AcademicYear;
-            if (c.catalogYear !== targetYear) return false;
+            const courseTier = getCourseTier(
+              c.id,
+              db.courses,
+              db.teacherCourses,
+              db.profiles
+            );
+            if (courseTier !== '3' || c.catalogYear !== targetYear) return false;
           }
         }
 
-        if (
-          showSemesterFilter &&
-          semesterFilter !== 'all' &&
-          c.catalogSemester !== (Number(semesterFilter) as UniversitySemester)
-        ) {
-          return false;
+        if (isSemesterAvailable && semesterFilter !== 'all') {
+          if (
+            c.catalogSemester !== (Number(semesterFilter) as UniversitySemester)
+          ) {
+            return false;
+          }
         }
         return true;
       }),
-    [tierCourses, yearFilter, semesterFilter, showSemesterFilter]
+    [
+      tierCourses,
+      yearFilter,
+      semesterFilter,
+      isSemesterAvailable,
+      db.courses,
+      db.teacherCourses,
+      db.profiles,
+    ]
   );
 
   const uniqueSubjects = useMemo(() => {
@@ -460,7 +489,7 @@ export const LeaderboardPage: React.FC<{ role: 'student' | 'teacher' }> = ({
 
       <div className="glass-panel p-4 space-y-3">
         <div className="grid md:grid-cols-12 gap-3">
-          <div className={showSemesterFilter ? 'md:col-span-4' : 'md:col-span-5'}>
+          <div className="md:col-span-4">
             <SearchInput
               value={nameQuery}
               onChange={setNameQuery}
@@ -497,28 +526,31 @@ export const LeaderboardPage: React.FC<{ role: 'student' | 'teacher' }> = ({
                 </optgroup>
               </select>
 
-              {showSemesterFilter && (
-                <select
-                  aria-label="Filter by Semester"
-                  value={semesterFilter}
-                  onChange={(e) => setSemesterFilter(e.target.value)}
-                  className="md:col-span-2 px-3 py-2.5 rounded-xl bg-elevated border border-borderSubtle text-xs sm:text-sm text-ink"
-                >
-                  <option value="all">All Semesters</option>
-                  <option value="1">Semester 1</option>
-                  <option value="2">Semester 2</option>
-                  <option value="3">Semester 3</option>
-                </select>
-              )}
+              <select
+                aria-label="Filter by Semester"
+                value={isSemesterAvailable ? semesterFilter : 'all'}
+                disabled={!isSemesterAvailable}
+                onChange={(e) => setSemesterFilter(e.target.value)}
+                className="md:col-span-2 px-3 py-2.5 rounded-xl bg-elevated border border-borderSubtle text-xs sm:text-sm text-ink disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {isSemesterAvailable ? (
+                  <>
+                    <option value="all">All Semesters</option>
+                    <option value="1">Semester 1</option>
+                    <option value="2">Semester 2</option>
+                    <option value="3">Semester 3</option>
+                  </>
+                ) : (
+                  <option value="all">Not Available</option>
+                )}
+              </select>
 
               {category === 'student_individual' ? (
                 <select
                   aria-label="Select Subject Section"
                   value={activeCourseId}
                   onChange={(e) => setSelectedCourseId(e.target.value)}
-                  className={`${
-                    showSemesterFilter ? 'md:col-span-4' : 'md:col-span-5'
-                  } px-3 py-2.5 rounded-xl bg-elevated border border-borderSubtle text-xs sm:text-sm text-ink`}
+                  className="md:col-span-4 px-3 py-2.5 rounded-xl bg-elevated border border-borderSubtle text-xs sm:text-sm text-ink"
                 >
                   {filteredCourseOfferings.length === 0 ? (
                     <option value="">No subjects for selected filter</option>
@@ -535,9 +567,7 @@ export const LeaderboardPage: React.FC<{ role: 'student' | 'teacher' }> = ({
                   aria-label="Select Subject Code"
                   value={activeSubjectCode}
                   onChange={(e) => setSelectedSubjectCode(e.target.value)}
-                  className={`${
-                    showSemesterFilter ? 'md:col-span-4' : 'md:col-span-5'
-                  } px-3 py-2.5 rounded-xl bg-elevated border border-borderSubtle text-xs sm:text-sm text-ink`}
+                  className="md:col-span-4 px-3 py-2.5 rounded-xl bg-elevated border border-borderSubtle text-xs sm:text-sm text-ink"
                 >
                   {uniqueSubjects.length === 0 ? (
                     <option value="">No subjects for selected filter</option>
