@@ -214,6 +214,14 @@ function buildTierAchievements(
 ): MockDatabase['achievements'] {
   const students = profiles.filter((p) => p.role === 'student');
   const tiers: ('1' | '2' | '3')[] = ['1', '2', '3'];
+  const achievementTierMap: Record<
+    '1' | '2' | '3',
+    MockDatabase['achievements'][number]['tier']
+  > = {
+    '1': 'silver',
+    '2': 'gold',
+    '3': 'platinum',
+  };
   const seeded: MockDatabase['achievements'] = [];
 
   for (const tier of tiers) {
@@ -265,7 +273,7 @@ function buildTierAchievements(
       description: `Score 85% or higher on an original ${tierLabel} checkpoint assessment.`,
       criteriaLabel: 'Original Attempt >= 85%',
       roleScope: 'student',
-      tier,
+      tier: achievementTierMap[tier],
       unlockedByProfileIds:
         milestoneIds.length > 0 ? milestoneIds : tierStudents.slice(0, 2).map((s) => s.id),
     });
@@ -276,7 +284,7 @@ function buildTierAchievements(
       description: `Maintain active lecture attendance across ${tierLabel} classes.`,
       criteriaLabel: 'Present or Late on Scheduled Lecture',
       roleScope: 'student',
-      tier,
+      tier: achievementTierMap[tier],
       unlockedByProfileIds:
         attendanceIds.length > 0 ? attendanceIds : tierStudents.slice(0, 2).map((s) => s.id),
     });
