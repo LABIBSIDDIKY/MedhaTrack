@@ -99,6 +99,26 @@ export function pickRandomAttendanceStatus(
   return 'absent';
 }
 
+export function getVariedStudentScorePercent(
+  seedIndex: number,
+  studentIndex: number
+): number {
+  const baseLadder = [96, 87, 73, 56];
+  const base = baseLadder[studentIndex % baseLadder.length];
+  const jitter = ((seedIndex * 7 + studentIndex * 11) % 19) - 9;
+  return Math.max(42, Math.min(99, base + jitter));
+}
+
+export function getVariedTeacherScorePercent(
+  seedIndex: number,
+  teacherOrdinal: number
+): number {
+  const ladder = [97.4, 93.8, 89.2, 85.6, 81.5, 77.9, 74.3];
+  const base = ladder[(seedIndex + teacherOrdinal) % ladder.length];
+  const offset = (((seedIndex * 5 + teacherOrdinal * 3) % 9) - 4) * 0.4;
+  return Number(Math.max(62, Math.min(99.5, base + offset)).toFixed(1));
+}
+
 export function getTierDemoBundle(
   tier: '1' | '2' | '3' | null,
   courseTitle?: string,
@@ -344,13 +364,40 @@ export function getTierDashboardBundle(
     ((present + late * 0.5) / totalMarksCount) * 100
   );
 
-  const sampleCandidates = tierStudents.slice(0, 6);
-  const sampleCourseCode = tierCourses[0]?.code ?? 'CORE-101';
+  const fallbackAttentionNames =
+    activeTier === '1'
+      ? [
+          'Tanvir Ahmed',
+          'Bristi Akter',
+          'Mehedi Hasan',
+          'Nadia Islam',
+          'Riad Chowdhury',
+        ]
+      : activeTier === '2'
+        ? [
+            'Fahim Rahman',
+            'Jannat Begum',
+            'Nabil Hossain',
+            'Tania Khatun',
+            'Arafat Siddiqui',
+          ]
+        : [
+            'Sajib Khan',
+            'Raisa Mia',
+            'Asif Sarker',
+            'Prity Bhuiyan',
+            'Shuvo Islam',
+          ];
 
-  const studentsNeedingAttention: AttentionStudentRow[] = sampleCandidates
-    .slice(0, 3)
-    .map((stu, idx) => {
-      const stuAtt = scopedAttendance.filter((a) => a.studentId === stu.id);
+  const primaryCourseCode = tierCourses[0]?.code ?? 'CORE-101';
+
+  const studentsNeedingAttention: AttentionStudentRow[] = Array.from(
+    { length: 5 },
+    (_, idx) => {
+      const candidate = tierStudents[idx];
+      const stuAtt = candidate
+        ? scopedAttendance.filter((a) => a.studentId === candidate.id)
+        : [];
       const attPct =
         stuAtt.length > 0
           ? Math.round(
@@ -358,9 +405,11 @@ export function getTierDashboardBundle(
                 stuAtt.length) *
                 100
             )
-          : Math.max(58, Math.min(74, 62 + idx * 5 + Math.round(rand() * 4)));
+          : Math.max(54, Math.min(73, 58 + idx * 3 + Math.round(rand() * 3)));
 
-      const stuAttempts = scopedAttempts.filter((a) => a.studentId === stu.id);
+      const stuAttempts = candidate
+        ? scopedAttempts.filter((a) => a.studentId === candidate.id)
+        : [];
       const scorePct =
         stuAttempts.length > 0
           ? Math.round(
@@ -371,23 +420,34 @@ export function getTierDashboardBundle(
                 stuAttempts.length) *
                 100
             )
-          : Math.max(50, Math.min(68, 54 + idx * 6 + Math.round(rand() * 5)));
+          : Math.max(46, Math.min(64, 48 + idx * 4 + Math.round(rand() * 3)));
+
+      const courseForRow =
+        tierCourses[idx % Math.max(1, tierCourses.length)]?.code ??
+        primaryCourseCode;
 
       return {
-        studentId: stu.id,
-        fullName: stu.fullName,
-        institutionalId: stu.institutionalId ?? 'N/A',
-        courseCode: sampleCourseCode,
+        studentId: candidate?.id ?? `attn-${activeTier}-${idx + 1}`,
+        fullName: candidate?.fullName ?? fallbackAttentionNames[idx],
+        institutionalId:
+          candidate?.institutionalId ??
+          (activeTier === '1'
+            ? `20251011000${12 + idx}`
+            : activeTier === '2'
+              ? `20252011200${24 + idx}`
+              : `20243211300${71 + idx}`),
+        courseCode: courseForRow,
         attendancePercent: attPct,
         understandingPercent: scorePct,
         reason:
           attPct < 75 && scorePct < 65
-            ? 'Low attendance & below 65% assessment score'
+            ? 'Low attendance & below 65% understanding'
             : attPct < 75
               ? 'Attendance below 75% threshold'
-              : 'First-attempt score below 65%',
+              : 'Topic mastery below 65%',
       };
-    });
+    }
+  );
 
   return {
     tier: activeTier,
@@ -984,7 +1044,6 @@ function seedOfferingRecords(
     createdByTeacherId: teacherId,
   });
 
-  const scorePattern = [96, 88, 88, 76];
   for (let sIdx = 0; sIdx < 4; sIdx++) {
     const sFirst = STUDENT_FIRST_NAMES[(seedIndex * 4 + sIdx) % STUDENT_FIRST_NAMES.length];
     const sLast = TEACHER_LAST_NAMES[(seedIndex + sIdx) % TEACHER_LAST_NAMES.length];
@@ -1033,10 +1092,7 @@ function seedOfferingRecords(
       markedAt: '2026-11-15T10:05:00Z',
     });
 
-    const pct = Math.max(
-      45,
-      Math.min(100, scorePattern[(sIdx + seedIndex) % scorePattern.length] - (sIdx === 3 ? seedIndex % 7 : 0))
-    );
+    const pct = getVariedStudentScorePercent(seedIndex, sIdx);
     attempts.push({
       id: `att-${idPrefix}-${sIdx + 1}`,
       examId,
