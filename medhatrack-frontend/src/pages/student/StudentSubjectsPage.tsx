@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   BookOpen,
@@ -11,7 +11,10 @@ import {
   GraduationCap,
   User,
 } from 'lucide-react';
-import { usePrototypeStore } from '../../context/PrototypeStore';
+import {
+  getTierFromInstitutionalId,
+  usePrototypeStore,
+} from '../../context/PrototypeStore';
 import {
   calculateAttendanceSummary,
   calculateUnderstanding,
@@ -25,9 +28,17 @@ import { SearchInput } from '../../components/common/SearchInput';
 import { matchesNameQuery } from '../../utils/search';
 
 export const StudentSubjectsPage: React.FC = () => {
-  const { db, activeStudentId } = usePrototypeStore();
+  const { db, activeStudentId, activeTier } = usePrototypeStore();
   const [teacherQuery, setTeacherQuery] = useState('');
-  const [expandedCourseId, setExpandedCourseId] = useState<string>('crs-cn-a');
+  const [expandedCourseId, setExpandedCourseId] = useState<string>('');
+
+  const studentProfile = useMemo(
+    () => db.profiles.find((p) => p.id === activeStudentId),
+    [db.profiles, activeStudentId]
+  );
+
+  const effectiveTier =
+    getTierFromInstitutionalId(studentProfile?.institutionalId) ?? activeTier;
 
   const enrolledItems = useMemo(() => {
     const enrollments = db.studentCourses.filter(
@@ -37,11 +48,31 @@ export const StudentSubjectsPage: React.FC = () => {
       .map((sc) => {
         const course = db.courses.find((c) => c.id === sc.courseId);
         if (!course) return null;
+
         const teacherIds = db.teacherCourses
           .filter((tc) => tc.courseId === course.id)
           .map((tc) => tc.teacherId);
         const instructors = db.profiles.filter((p) => teacherIds.includes(p.id));
-        return { enrollment: sc, course, instructors };
+
+        const assignedTeacherTier = instructors
+          .map((t) => getTierFromInstitutionalId(t.institutionalId))
+          .find((t): t is '1' | '2' | '3' => Boolean(t));
+
+        const termLower = course.offeringTerm.toLowerCase();
+        const deptLower = course.department.toLowerCase();
+        const courseTier: '1' | '2' | '3' =
+          assignedTeacherTier ??
+          (termLower.includes('ssc') || deptLower.startsWith('school')
+            ? '1'
+            : termLower.includes('hsc') || deptLower.startsWith('college')
+            ? '2'
+            : '3');
+
+        if (effectiveTier && courseTier !== effectiveTier) {
+          return null;
+        }
+
+        return { enrollment: sc, course, instructors, courseTier };
       })
       .filter((x): x is NonNullable<typeof x> => Boolean(x))
       .filter((item) => {
@@ -57,28 +88,60 @@ export const StudentSubjectsPage: React.FC = () => {
           a.course.catalogSemester - b.course.catalogSemester ||
           a.course.code.localeCompare(b.course.code)
       );
-  }, [db, activeStudentId, teacherQuery]);
+  }, [db, activeStudentId, effectiveTier, teacherQuery]);
 
-  // Group enrolled subjects by Year -> Semester -> Subject
+  useEffect(() => {
+    if (enrolledItems.length === 0) {
+      setExpandedCourseId('');
+      return;
+    }
+    const stillExists = enrolledItems.some(
+      (item) => item.course.id === expandedCourseId
+    );
+    if (!stillExists) {
+      setExpandedCourseId(enrolledItems[0].course.id);
+    }
+  }, [enrolledItems, expandedCourseId]);
+
+  // Group enrolled subjects by tier-appropriate track/term label
   const groupedByTerm = useMemo(() => {
     const map = new Map<string, typeof enrolledItems>();
     for (const item of enrolledItems) {
-      const key = `Year ${item.course.catalogYear} · Semester ${item.course.catalogSemester}`;
+      const key =
+        item.courseTier === '1'
+          ? `School (SSC) · ${item.course.section}`
+          : item.courseTier === '2'
+          ? `College (HSC) · ${item.course.section}`
+          : `Year ${item.course.catalogYear} · Semester ${item.course.catalogSemester}`;
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(item);
     }
     return Array.from(map.entries());
   }, [enrolledItems]);
 
+  const tierLabel =
+    effectiveTier === '1'
+      ? 'School (SSC)'
+      : effectiveTier === '2'
+      ? 'College (HSC)'
+      : effectiveTier === '3'
+      ? 'University'
+      : 'Academic';
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-ink">
-            My Subjects &amp; Lecture Trackers
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-extrabold text-ink">
+              My Subjects &amp; Lecture Trackers
+            </h1>
+            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/25">
+              {tierLabel}
+            </span>
+          </div>
           <p className="text-sm text-muted mt-1">
-            Grouped by Year → Semester → Subject. Teacher lecture delivery is tracked separately from your first-attempt understanding.
+            Showing subjects for {studentProfile?.fullName ?? 'active student'}. Teacher lecture delivery is tracked separately from your first-attempt understanding.
           </p>
         </div>
 
@@ -110,12 +173,14 @@ export const StudentSubjectsPage: React.FC = () => {
               ).length;
 
               const courseAttempts = db.attempts.filter(
-                (a) => a.studentId === activeStudentId && a.courseId === course.id
+                (a) =>
+                  a.studentId === activeStudentId && a.courseId === course.id
               );
               const understanding = calculateUnderstanding(courseAttempts);
 
               const courseAtt = db.attendance.filter(
-                (a) => a.studentId === activeStudentId && a.courseId === course.id
+                (a) =>
+                  a.studentId === activeStudentId && a.courseId === course.id
               );
               const attSummary = calculateAttendanceSummary(
                 courseAtt,

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useMemo, useState } from 'react';
 import {
   AttendanceStatus,
   EditableProfileFields,
@@ -15,6 +15,27 @@ import {
 } from '../types/medhatrack';
 import { DEMO_ACTIVE_IDS, INITIAL_MOCK_DB } from '../data/mockDatabase';
 
+export type InstitutionTierCode = '1' | '2' | '3';
+
+export function getTierFromInstitutionalId(
+  institutionalId?: string | null
+): InstitutionTierCode | null {
+  if (!institutionalId) return null;
+  const cleaned = institutionalId.trim();
+
+  if (/^\d{13}$/.test(cleaned)) {
+    const level = cleaned[4];
+    return level === '1' || level === '2' || level === '3' ? level : null;
+  }
+
+  if (/^\d{7}$/.test(cleaned)) {
+    const level = cleaned[0];
+    return level === '1' || level === '2' || level === '3' ? level : null;
+  }
+
+  return null;
+}
+
 function cloneInitialDb(): MockDatabase {
   return JSON.parse(JSON.stringify(INITIAL_MOCK_DB)) as MockDatabase;
 }
@@ -24,6 +45,7 @@ export interface PrototypeStoreContextValue {
   activeStudentId: string;
   activeTeacherId: string;
   activeAdminId: string;
+  activeTier: InstitutionTierCode | null;
   setActiveStudentId: (id: string) => void;
   setActiveTeacherId: (id: string) => void;
   setActiveAdminId: (id: string) => void;
@@ -104,15 +126,47 @@ export const PrototypeStoreProvider: React.FC<{ children: React.ReactNode }> = (
     DEMO_ACTIVE_IDS.adminId
   );
 
+  const activeTier = useMemo<InstitutionTierCode | null>(() => {
+    const studentProfile = db.profiles.find((p) => p.id === activeStudentId);
+    const teacherProfile = db.profiles.find((p) => p.id === activeTeacherId);
+    return (
+      getTierFromInstitutionalId(studentProfile?.institutionalId) ??
+      getTierFromInstitutionalId(teacherProfile?.institutionalId) ??
+      '3'
+    );
+  }, [db.profiles, activeStudentId, activeTeacherId]);
+
   const loginByInstitutionalId = (institutionalId: string) => {
     const cleaned = institutionalId.trim();
     const matched = db.profiles.find((p) => p.institutionalId === cleaned);
     if (!matched) return;
 
+    const tier = getTierFromInstitutionalId(matched.institutionalId);
+
     if (matched.role === 'student') {
       setActiveStudentId(matched.id);
+      if (tier) {
+        const matchingTeacher = db.profiles.find(
+          (p) =>
+            p.role === 'teacher' &&
+            getTierFromInstitutionalId(p.institutionalId) === tier
+        );
+        if (matchingTeacher) {
+          setActiveTeacherId(matchingTeacher.id);
+        }
+      }
     } else if (matched.role === 'teacher') {
       setActiveTeacherId(matched.id);
+      if (tier) {
+        const matchingStudent = db.profiles.find(
+          (p) =>
+            p.role === 'student' &&
+            getTierFromInstitutionalId(p.institutionalId) === tier
+        );
+        if (matchingStudent) {
+          setActiveStudentId(matchingStudent.id);
+        }
+      }
     } else if (matched.role === 'admin') {
       setActiveAdminId(matched.id);
     }
@@ -434,6 +488,7 @@ export const PrototypeStoreProvider: React.FC<{ children: React.ReactNode }> = (
         activeStudentId,
         activeTeacherId,
         activeAdminId,
+        activeTier,
         setActiveStudentId,
         setActiveTeacherId,
         setActiveAdminId,
