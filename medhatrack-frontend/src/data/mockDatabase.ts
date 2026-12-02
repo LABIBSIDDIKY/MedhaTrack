@@ -618,8 +618,12 @@ function buildTierAchievements(
   const seeded: MockDatabase['achievements'] = [];
 
   for (const tier of tiers) {
-    const allTierProfileIds = profiles
-      .filter((p) => resolveProfileTier(p) === tier)
+    const studentIds = profiles
+      .filter((p) => p.role === 'student' && resolveProfileTier(p) === tier)
+      .map((p) => p.id);
+
+    const teacherIds = profiles
+      .filter((p) => p.role === 'teacher' && resolveProfileTier(p) === tier)
       .map((p) => p.id);
 
     const tierLabel =
@@ -630,23 +634,23 @@ function buildTierAchievements(
           : 'University';
 
     seeded.push({
-      id: `ach-tier-${tier}-first-attempt`,
+      id: `ach-tier-${tier}-student-milestone`,
       title: `${tierLabel} First-Attempt Ace`,
-      description: `Unlocked milestone badge for active ${tierLabel} members.`,
+      description: `Unlocked milestone badge for all ${tierLabel} students.`,
       criteriaLabel: 'Unlocked Tier Milestone',
-      roleScope: 'all',
+      roleScope: 'student',
       tier: achievementTierMap[tier],
-      unlockedByProfileIds: allTierProfileIds,
+      unlockedByProfileIds: studentIds,
     });
 
     seeded.push({
-      id: `ach-tier-${tier}-attendance`,
-      title: `${tierLabel} Session Streak`,
-      description: `Unlocked attendance consistency recognition across ${tierLabel}.`,
-      criteriaLabel: 'Active Tier Participation',
-      roleScope: 'all',
+      id: `ach-tier-${tier}-teacher-milestone`,
+      title: `${tierLabel} Instructional Excellence`,
+      description: `Unlocked milestone badge for all ${tierLabel} faculty members.`,
+      criteriaLabel: 'Active Tier Faculty',
+      roleScope: 'teacher',
       tier: achievementTierMap[tier],
-      unlockedByProfileIds: allTierProfileIds,
+      unlockedByProfileIds: teacherIds,
     });
   }
 
