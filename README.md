@@ -1,4 +1,17 @@
 MedhaTrack
+
+
+## Team Members
+
+| # | Name |
+| :--- | :--- |
+| 1 | Saiful Siddiky Labib |
+| 2 | Rehan Khadem |
+| 3 | Md Shah Naohaj Khan |
+| 4 | Sarhan Saad | 
+
+
+
 Round 1 Draft — Under Active Development (Frontend Only): This document describes an early Round 1 frontend draft of MedhaTrack that is still under active development. The current repository (medhatrack-frontend) covers the client-side application and local prototype state only; backend services, persistent cloud databases, and production security enforcement are planned for later stages.
 
 MedhaTrack is a full-stack academic management, assessment, and learning-outcome analytics platform designed for School (SSC), College (HSC), and University institutions in Bangladesh. Built with strict role isolation, structured institutional ID encoding, first-attempt mastery integrity, and interactive visual analytics, MedhaTrack separates genuine student understanding from retake practice and teacher lecture delivery.
@@ -242,5 +255,3 @@ Authentication Lookup: Map institutional IDs (2024321130001, 3210001, EMP-2024-0
 
 Private File Storage: Store lecture notes, past question PDFs, and avatars in private Supabase Storage buckets (lecture-notes, past-questions, avatars) served via time-limited createSignedUrl links.
 
-License
-This project is licensed under the MIT License. Developed by Saiful Siddiky Labib (@LABIBSIDDIKY).
