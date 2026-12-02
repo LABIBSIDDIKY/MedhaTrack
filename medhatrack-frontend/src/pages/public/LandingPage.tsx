@@ -79,7 +79,7 @@ export const LandingPage: React.FC = () => {
             >
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Aligned with UN SDG 4.1 • Equitable, Measurable Learning Outcomes</span>
+                <span>Aligned with UN SDG 4.4 • Ensure inclusive and equitable quality education </span>
               </div>
 
               <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-ink leading-[1.1]">

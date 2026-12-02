@@ -25,9 +25,6 @@ const CONTACT_INFO = {
   whatsappDigits: '8801700000000',
 };
 
-const WEB3FORMS_ENABLED = import.meta.env.VITE_ENABLE_WEB3FORMS === 'true';
-const WEB3FORMS_ACCESS_KEY = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY ?? '';
-
 type SubmitState = 'idle' | 'submitting' | 'success' | 'error';
 
 export const ContactUsPage: React.FC = () => {
@@ -46,7 +43,7 @@ export const ContactUsPage: React.FC = () => {
       setCopiedEmail(true);
       setTimeout(() => setCopiedEmail(false), 1800);
     } catch {
-      // Clipboard API unavailable
+      // Clipboard unavailable in this browser context
     }
   };
 
@@ -67,63 +64,15 @@ export const ContactUsPage: React.FC = () => {
     setStatus('submitting');
     setFeedback('');
 
-    if (!WEB3FORMS_ENABLED) {
-      await new Promise((resolve) => setTimeout(resolve, 420));
-      setStatus('success');
-      setFeedback(
-        'Message validated (Round 1 static mode — set VITE_ENABLE_WEB3FORMS=true with your Web3Forms key in .env.local to send live emails).'
-      );
-      setName('');
-      setEmail('');
-      setMessage('');
-      return;
-    }
+    await new Promise((resolve) => setTimeout(resolve, 420));
 
-    if (!WEB3FORMS_ACCESS_KEY) {
-      setStatus('error');
-      setFeedback(
-        'Missing VITE_WEB3FORMS_ACCESS_KEY in .env.local. Add your Web3Forms public access key to send live emails.'
-      );
-      return;
-    }
-
-    try {
-      const response = await fetch('https://api.web3forms.com/submit', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          access_key: WEB3FORMS_ACCESS_KEY,
-          subject: `[MedhaTrack Contact] New message from ${cleanName}`,
-          from_name: 'MedhaTrack Contact Portal',
-          name: cleanName,
-          email: cleanEmail,
-          message: cleanMessage,
-          botcheck: false,
-        }),
-      });
-
-      const data = await response.json();
-      if (response.ok && data.success) {
-        setStatus('success');
-        setFeedback("Message sent via Web3Forms. We'll reply to your email shortly.");
-        setName('');
-        setEmail('');
-        setMessage('');
-      } else {
-        setStatus('error');
-        setFeedback(
-          data.message || 'Unable to send message right now. Please try WhatsApp.'
-        );
-      }
-    } catch {
-      setStatus('error');
-      setFeedback(
-        'Network error while contacting Web3Forms. You can also reach us via WhatsApp.'
-      );
-    }
+    setStatus('success');
+    setFeedback(
+      'Note recorded locally (Round 1 frontend draft — no external submission is performed yet; use WhatsApp or email for direct contact).'
+    );
+    setName('');
+    setEmail('');
+    setMessage('');
   };
 
   const whatsappUrl = `https://wa.me/${CONTACT_INFO.whatsappDigits}?text=${encodeURIComponent(
@@ -182,7 +131,7 @@ export const ContactUsPage: React.FC = () => {
             </h1>
 
             <p className="text-sm sm:text-base text-muted leading-relaxed max-w-sm">
-              Send us a message and we&apos;ll reply by email — or jump straight into WhatsApp for a quick chat.
+              Draft a note here or jump straight into WhatsApp or email for a quick chat.
             </p>
 
             <div className="pt-4 space-y-3 max-w-sm">
@@ -229,14 +178,12 @@ export const ContactUsPage: React.FC = () => {
               </button>
 
               <p className="text-[11px] font-mono text-muted/85 pt-1">
-                {WEB3FORMS_ENABLED
-                  ? 'Email relay: Web3Forms Active'
-                  : 'Email relay: Web3Forms Ready (Round 1 Static Preview)'}
+                Round 1 frontend draft • Local preview only
               </p>
             </div>
           </motion.div>
 
-          {/* Right Column: Web3Forms Form */}
+          {/* Right Column: Local Note Form */}
           <motion.form
             variants={cardRevealVariants}
             onSubmit={handleSubmit}
@@ -311,7 +258,7 @@ export const ContactUsPage: React.FC = () => {
                 {status === 'submitting' ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Sending...</span>
+                    <span>Saving...</span>
                   </>
                 ) : (
                   <>
